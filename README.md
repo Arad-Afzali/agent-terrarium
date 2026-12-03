@@ -8,7 +8,7 @@ waves when the agent needs you, celebrates when it is done and falls asleep when
 nothing is open. Your Claude usage (5-hour and weekly limits) sits beside them,
 so you never have to open a terminal to check.
 
-![Agent Terrarium on an iPad: usage bars, Mac gauges and three pets](docs/screenshots/demo.gif)
+![Agent Terrarium on an iPad: usage bars, Mac gauges and two Trundle pets, one working with two helpers](docs/screenshots/demo.gif)
 
 - Works with **Claude Code** in the terminal and in the **Claude desktop app**
 - Any **second screen**: spare iPhone, Android phone, iPad or tablet, as a home screen web app

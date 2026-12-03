@@ -1,0 +1,2414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<!-- the name a new home-screen app gets (people can change it when they add it);
+     the manifest (served by the Worker and by the Mac) gives Android the same -->
+<meta name="apple-mobile-web-app-title" content="Terrarium">
+<meta name="application-name" content="Terrarium">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAByUlEQVR42u3asQ2AIBBAUTawtHVjB3AJncGFjAm1LmBDUER5yR/gwr3qQliXKF0WPIHgEByCQ3AIDsEhOASH4BAcEhyCQ3AIDsEhOASH4BAcgkOCQ3AIDsEhOASH4FC7OLp+UJ3BITgEh+AQHIJDcMABBxxwwAEHHHDAITgEh+AQHIJDcMABBxxwwAEHHHDAITgEh+AQHAmN25FTyR1kjvrctHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAGH3gkOwSE4BIfgEByCAw444IADDjjggAMOwSE4BEfxPvQTAA444IADDjjggAMOOOCAAw443DngEByCQ3AIDsEhOOCAAw444IADDjjgEByCQ3AIDrWBQ38NDsEhOASH4BAcgkNwCA7BITjua5/mzJpdRm3vBgcccMABBxxwwAEHHHDAAQcccMABh1xIBYcEh+AQHIJDcAgOwSE4BIfgkOAQHIJDcAgOwSE4BIfgEBxSPAHMPb4qCpxrQgAAAABJRU5ErkJggg==">
+<link rel="icon" sizes="192x192" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAAB90lEQVR42u3asQmAMBBA0WxgaevGDuASOoMLiWCtrXWCJPEe/AHC3esuad8uKbtkBAJIAAkgASQBJIAEkACSABJAAkgASQAJIAEkgCSABJAAEkACSAJIAAkgASQBJIAEkACSvgY0jJP6CiABJIAAAggggAASQAJIAAEEEEACSAAJIIAAAkgACSABBBBAAAkgASSAAAIIIIAAEkACSAABBBBAAujdfNzlVdlQ4y8HCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAgggASSAAAIIIAEkgAQQQAABJIAEkAACCCCAAAJIAAkgARQKUL+fjQACCCCAAAIIIIAAAggggAACCCCAABJAAkgAAQQQQAJIAAkggAACSAAJIAEEEEAAAQSQABJAAAEEEEA1ASlmAAkgASSABJAEkAASQAJIAkgAKSCgc1nLs5725wkQQAABBBBAAAEEEEAAAQQQQAABBBBAAAHklCG3MAEkgCSABJAAEkASQAJIAAkgASQBJIAEkACSABJAAkgASQAJIAGkn/UA2N5bxEqq8TAAAAAASUVORK5CYII=">
+<link rel="icon" sizes="512x512" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAAAKvklEQVR42u3VQQ2AMBBFwTrgyBXHFYAJ0FBDDQnncsRASVmYZBTwy75U9hOAH0o+AYAAACAAAAgAAAIAgAAAIAAACAAAAgCAAAAgAAAIAAACAIAAACAAAAgAAAIAgAAAIAAACAAAAgCAAAAgAAAIAIAAACAAAAgAAAIAgAAAIAAACAAAAgCAAAAgAAAIAAACAIAAACAAAAgAAAIAgAAAIAAACAAAAgCAAAAgAAAIAIAA+AoAAgCAAAAgAAAIAAACAIAAACAAAAgAAAIAgAAAIAAACAAAAgCAAAAgAAAIAAACAIAAACAAAAgAAAIAgAAAIAAAAgCAAAAgAAAIAAACAIAAACAAAAgAAAIAgAAAIABdTPMC8AYCIACAAAiAAAACIAACAAiAAAgAIAACIACAAAiAAAACIAACAAiAAAgAIAACIACAAAiAAAACIAACAAiAAAAIgAAACIAAAAiAAAAIgAAACIAAAAiAAAAIgAAACIAAAAiAAAAIgAAACIAAAAiAAAACIAACAAiAAAgAIAACIACAAAiAAAACIAACAAiAAAgAIAACIACAAAiAAAACIAACAAiAAAgAIAACACAAAgAgAAIAIAACACAAAgAgAAIAIAACACAAAgAgAAIAIAACACAAAgAgAAIAIAACAAiAAAgAIAACIACAAAiAAAACIAACAAiAAAgAIAACIACAAAiAAAACIAACAAiAAAgAIAACIACAAAiAAAACIAAAAiAAAAIgAAACIAAAAiAAAAIgAAACIAAAAiAAAAIgAAACIAAAAiAAAAIgAAACIACAAAiAADwq1xaRA2FrARAAAXAUsLUACIAAOArYWgAEQAAcBWwtAAIgAI4CthYAARAAR0EAbC0AAiAAjoKtbS0AAiAAjoKtbS0AAuAoOAq2trUACICj4CjY2tYCIACOgqNga1sLgAA4Co6CrW0tAALgKDgKtra1AAiAo+Ao2NrWAiAAjoKjYGtbC4AAOAqOgq1tLQAC4Cg4Cra2tQAIgKPgKNja1gIgAI6Co2BrWwuAADgKjoKtbS0AAuAoOAq2trUACICj4CjYWgAEQAAcBUfB1gIgAALgKAiArQVAAATAUcDWAiAAAuAoYGsBEAABcBSwtQAIgAA4CthaAARAABwFbC0AAiAAjoIA2FoABEAAHAVb21oABEAAHAVb21oABMBRcBRsbWsBEABHwVGwta0FQAAcBUfB1rYWAAFwFBwFW9taAATAUXAUbG1rARAAR8FRsLWtBUAAHAVHwda2FgABcBQcBVvbWgAEwFFwFGxtawEQAEfBUbC1rQVAABwFR8HWthYAAXAUHAVb21oABMBRcBRsLQACIACOgqNgawEQAAFwFATA1gIgAALgKDjothYAARAARwFbC4AACICjgK0FQAAEwFHA1gIgAALgKGBrARAAAXAUBMDWAiAAAuAo2NrWAiAAAuAo2NrWAiAAjoKjYGtbC4AAOAqOgq1tLQAC4Cg4Cra2tQAIgKPgKNja1gIgAI6Co2BrWwuAADgKjoKtbS0AAuAoOAq2trUACICj4CjY2tYCIACOgqNga1sLgAA4Co6CrW0tAALgKDgKtra1AAiAo+Ao2NrWAiAAjoKjYGtbC4AAOAqOgq0FQAAEwFFwFGwtAAIgAI6CANhaAARAABwFbC0AAiAAjgK2FgABEABHAVsLgAAIgKOArQVAAATAUcDWAiAAAuAoCICtBUAABMBRsLWtBUAABMBRsLWtBUAAHAVHwda2FgABcBQcBVvbWgAEwFFwFGxtawEQAEfBUbC1rQVAABwFR8HWthYAAXAUHAVb21oABMBRcBRsbWsBEABHwVGwta0FQAAcBUfB1rYWAAFwFBwFW9taAATAUXAUbG1rARAAR8FRsLWtBUAAHAVHwdYCIAAC4Cg4CrYWAAEQAEdBAGwtAAIgAI6Cg25rARAAAXAUsLUACIAAOArYWgAEQAAcBWwtAAIgAI4CthYAARAAR0EAbC0AAiAAjoKtbS0AAiAAjoKtbS0AAuAoOAq2trUACICj4CjY2tYCIACOgqNga1sLgAA4Co6CrW0tAALgKDgKtra1AAiAo+Ao2NrWAiAAjoKjYGtbC4AAOAqOgq1tLQAC4Cg4Cra2tQAIgKPgKNja1gIgAI6Co2BrWwuAADgKjoKtbS0AAuAoOAq2trUACICj4CjYWgAEQAAcBUfB1gIgAALgKAiArQVAAATAUcDWAiAAAuAoYGsBEAABcBSwtQAIgAA4CthaAARAABwFAbC1AAiAADgKtra1AAiAADgKtra1AAiAADgKtra1AAiAo+Ao2NrWAiAAjoKjYGtbC4AAAAiAAAAIgAAACIAAAAiAAAAIgAAACIAAAAiAAAAIgAAACIAAAAiAAAACIAACAAiAAAgAIAACIACAAAiAAAACIAACAAiAAAgAIAACIACAAAiAAAACIAACAAiAAAgAIAACACAAAgAgAAIAIAACACAAAgAgAAIAIAACACAAAgAgAAIAIAACACAAAgAgAAIAIAACAAiAAAgAIAACIACAAAiAAAACIAACAAiAAAgAIAACIACAAAiAAAACIAACwC3XFpHhBEAABAABQAAEQAAQAARAAAQAAUAABEAAEAAEQAAEAAFAAARAABAABEAABEAABAABEAABEAABQAAEwJsTAAFAAAQAARAABEAAEAABQAAEAAEQAARAABAAAUAABAABEAAEQAAQAAFAAAQAARAABEAAEAABQAAEAAEQAARAABAAAUAABAABEAAEQAAABEAAAAEQAAEABEAABAAQAAEQAEAABEAAAAEQAAEABEAABAAQAAEQAEAABEAAAAEQAAEABEAABAAQAAEAEAABABAAAQAQAAEAEAABABAAAQAQAAEAEAABABAAAQAQAAEAEAABABAAAQAQAAEABEAABAAQAAEQAEAABEAAAAEQAAEABEAABAAQAAEQAEAABEAAAAEQAAEABEAABAAQAAEQAEAABMCzAwRAAAAEQAAABEAAAARAAAAEQAAABEAAAARAAAAEQAAABEAAAARAAAAEAIAvEAAAAQBAAAAQAAAEAAABAEAAABAAAAQAAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABAEAAABAAAAQAAAEAQAAAEAAAAQBAAAAQAAAEAAABAEAAAjnWLShvFL+eX08AvELw6/n1BMArBL+eX08AvELw6/n1BMArBL+eX08AvELw6/n1BMArBL+eX08AvELw6/n1BMArBL+eAHiFXiH49QTAK/QKwa8nAF6hVwh+PQHwCr1C8OsJgFfoFYJfTwC8Qq8Q/HoC4BV6heDXEwCv0CsEv54AeIVeIfj1BMAr9AoRAL+eAHiFXiEC4NcTAK/QK8Sv59cTAK9QAPDr+fUEwCsUAPx6fj0B8AoFAL+eX08AvELw6/n1BMArBL+eX08AABAAAAQAAAEAQAAAEAAABABAAAAQAAAEAAABAEAAABAAAAQAAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABAEAAABAAAAQAAAEAQAAAEAAABABAAHwFAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABAEAAABAAAAQAAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABAEAAABAAAAEAQAAAEAAABAAAAQBAAAAQAAAEAAABAEAAABAAAAQAgDEuZ06iAetpnQYAAAAASUVORK5CYII=">
+<link rel="manifest" id="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<title>Agent Terrarium</title>
+<style>
+  :root {
+    --bg: #000;
+    --text: #e8e4dc;
+    --dim: #8a857c;
+    --track: #1c1b19;
+    --accent: #c3b1f5;
+    --green: #6fbf73;
+    --amber: #e0a43c;
+    --red: #e0604f;
+    --blue: #7fb6e8;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; position: relative;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* where the screen is safe from the notch, the Dynamic Island and the home bar */
+  #safe {
+    position: fixed; inset: 0; visibility: hidden; pointer-events: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* Everything moves: the babies walk around one half of the screen, the
+     usage panel drifts in the other, and every few minutes they swap halves. */
+  /* --k is the babies' size; registered so it can shrink and grow smoothly */
+  @property --k { syntax: "<number>"; inherits: true; initial-value: 1; }
+  #stage { position: absolute; inset: 0; transition: opacity 2s ease, --k 1.5s ease-in-out; }
+  .walker, #usage { position: absolute; left: 0; top: 0; }
+  #usage { will-change: transform; transform-origin: 0 0; }
+  .walker { transform-origin: 0 0; }
+
+  /* ---------- a baby ---------- */
+  .pet { position: relative; width: calc(var(--k, 1) * min(28vw, 42vh)); cursor: pointer; }
+  @media (orientation: portrait) { .pet { width: calc(var(--k, 1) * min(52vw, 24vh)); } .caption { max-width: 84vw; } }
+  .pet svg { width: 100%; display: block; overflow: visible; shape-rendering: crispEdges; }
+  .body { fill: var(--c); }
+  .eye { fill: #000; }
+  .shine { fill: #fff; opacity: 0; transition: opacity .6s; }
+  .eyes, .gaze, .baby rect, .eye, .brows rect { transform-box: fill-box; }
+  .eyes { transform-origin: center; }
+  .eye { transform-origin: center; transition: transform .4s; }
+  .gaze { transition: transform .35s ease; }
+  .bubble, .heart {
+    position: absolute; left: 50%; top: -16%;
+    transform: translateX(-50%);
+    font-weight: 700; font-size: calc(var(--k, 1) * min(5vw, 7vh)); color: var(--c);
+    white-space: nowrap; opacity: 0; transition: opacity .4s; pointer-events: none;
+  }
+  .caption {
+    /* out of the walker's own box, so the walker is only as wide as the pet */
+    position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+    width: max-content; max-width: 42vw; overflow: hidden; text-overflow: ellipsis;
+    text-align: center; margin-top: 1.4vh;
+    font-size: min(3vw, 4.4vh, 22px); color: var(--dim); letter-spacing: .04em;
+    white-space: nowrap; transition: opacity .8s;
+  }
+  .caption b { color: var(--c); font-weight: 600; }
+  .zzz { opacity: 0; fill: var(--dim); font-size: 2.2px; font-weight: 700; }
+  .zzz text { animation: float 4s linear infinite; }
+  .zzz text:nth-child(2) { animation-delay: 2s; }
+  .sweat { opacity: 0; fill: var(--blue); }
+
+  /* what he wears and holds, and his faces; switched on by classes */
+  .hat, .prop, .acc, .brows, .mouth, .smile, .puffs, .star, .tongue { display: none; }
+  .pet.h-hardhat .hardhat, .pet.h-nightcap .nightcap, .pet.h-party .party,
+  .pet.p-read .p-read, .pet.p-edit .p-edit, .pet.p-web .p-web, .pet.p-umbrella .p-umbrella,
+  .pet.a-sun .sun, .pet.a-scarf .scarf { display: inline; }
+  .pet.x-nervous .brows, .pet.x-sad .brows { display: inline; }
+  .pet.x-focus .tongue { display: inline; }
+  .brows rect { transform-origin: center; transition: transform .4s; }
+  .pet.x-nervous .brL, .pet.x-sad .brL { transform: rotate(-16deg); }
+  .pet.x-nervous .brR, .pet.x-sad .brR { transform: rotate(16deg); }
+  .pet.x-focus .eye { transform: translateY(.35px) scaleY(.85); }
+  .pet.x-sad .eye { transform: scaleY(.55) translateY(.4px); }
+  .pet.x-nervous .sweat, .pet.x-sad .sweat { opacity: 1; animation: drip 2s ease-in infinite; }
+  .pet.x-nervous .eyes { animation: look 1.2s steps(1) infinite; }
+  .pet.x-sad .mouth, .pet.x-sad .puffs { display: inline; }
+  .puffs rect { fill: #cfcac2; opacity: 0; transform-box: fill-box; animation: puff 1.6s ease-out infinite; }
+  .puffs rect:nth-child(2) { animation-delay: .8s; }
+  .pet.x-sad .baby { animation: pant 1.6s ease-in-out infinite !important; }
+  .pet.x-star .eye, .pet.x-star .shine { display: none; }
+  .pet.x-star .star { display: inline; animation: twinkle .8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .star rect { fill: #ffd75e; }
+  .pet.done .smile, .walker.petting .smile, .walker.r-love .smile, .walker.stretch .smile,
+  .walker.r-giggle .smile { display: inline; }
+  .walker.petting .tongue, .walker.r-love .tongue, .walker.stretch .tongue, .walker.r-giggle .tongue { display: none; }
+  .walker.near .sun, .walker.near .brows, .walker.near .prop, .walker.near .hat { display: none; }
+  .pet.sleep .sun, .walker.petting .sun { display: none; }
+
+  /* little helpers for subagents, in their parent's colour */
+  .minis { position: absolute; left: 0; top: 0; pointer-events: none; transition: opacity .6s; }
+  /* each helper walks on its own, at its own pace, to spots around its parent */
+  .mini { position: absolute; left: 0; top: 0; transition: opacity .6s; }
+  .mini.faceL svg { transform: scaleX(-1); }
+  .mini svg { width: 100%; display: block; shape-rendering: crispEdges; }
+  .mini .m { animation: hop .7s ease-in-out infinite; }
+  .mini .legA { animation: step .3s steps(1) infinite; }
+  .mini .legB { animation: step .3s steps(1) infinite .15s; }
+  .walker.close + .minis, .walker.near + .minis { opacity: 0; }
+
+  /* ---------- the other characters (Looks and sound, Character) ---------- */
+  .body2 { fill: color-mix(in srgb, var(--c) 72%, #000); }
+  .legA, .legB, .tail, .lift { transform-box: fill-box; }
+  /* the robots' eyes and faces glow on their screen */
+  .pet.robot .eye { fill: #8ff0ff; }
+  .pet.robot .brows, .pet.robot .smile, .pet.robot .mouth { fill: #8ff0ff; }
+  .pet.robot .tongue rect:first-child { fill: #8ff0ff; }
+  /* Pocket bot: the antenna light shows the mood */
+  .bulb { fill: #7be08a; }
+  .pet.working .bulb { fill: #f5ce5a; animation: blinkfast .5s steps(1) infinite; }
+  .pet.needs .bulb, .pet.failed .bulb { fill: #ff6b6b; animation: blinkfast .3s steps(1) infinite; }
+  .pet.sleep .bulb { fill: #34383f; }
+  /* Trundle: the treads roll while he drives */
+  .tB { opacity: 0; }
+  .walker.walking .tA, .mini .tA { animation: tread .3s steps(1) infinite; }
+  .walker.walking .tB, .mini .tB { animation: tread .3s steps(1) infinite -.15s; }
+  /* Loaf: the tail */
+  .tail { transform-origin: 0% 100%; transition: transform .6s; }
+  .pet.working .tail { animation: swish .6s ease-in-out infinite; }
+  .pet.needs .tail { animation: swish .25s ease-in-out infinite; }
+  .pet.sleep .tail { transform: rotate(25deg); }
+  @keyframes blinkfast { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
+  @keyframes tread { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+  /* sunglasses on a dark screen: give them a glowing rim */
+  .pet.robot .acc.sun rect[fill="#111"] { stroke: #8ff0ff; stroke-width: .15; }
+  /* no arm to knock with: the whole character bumps the glass */
+  .walker.knockhit .pet:not(.arms) svg { transform: translate(2%, -2%) rotate(3deg); }
+  /* Pip's lift only pops up a little, so it never covers the face */
+  .k-pip .lift { animation-name: liftwave !important; }
+  .walker.held .k-pip .lift { transform: translateY(-.8px); }
+  @keyframes liftwave { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-.8px); } }
+  @keyframes swish { 0%,100% { transform: rotate(-14deg); } 50% { transform: rotate(10deg); } }
+
+  /* ---------- moods ---------- */
+  .pet.idle .baby { animation: bob 3s ease-in-out infinite; }
+  .pet.idle .eyes { animation: blink 5s infinite; transform-origin: 50% 40%; }
+  .pet.working .baby { animation: bob .6s ease-in-out infinite; }
+  .pet.working .eyes { animation: peek 9s ease-in-out infinite; }
+  .pet.needs .baby { animation: hop .7s ease-in-out infinite; }
+  .pet.needs .armR { animation: wave .35s steps(1) infinite; }
+  .pet.needs .armL { animation: wave .35s steps(1) infinite .17s; }
+  .pet.needs .bubble { opacity: 1; animation: pulse 1s ease-in-out infinite; }
+  .pet.done .baby { animation: jump .7s ease-out 3; }
+  .pet.done .bubble, .pet.failed .bubble { opacity: 1; }
+  .pet.failed .baby { animation: shake .4s ease-in-out 4; }
+  .pet.sleep .baby { animation: bob 6s ease-in-out infinite; }
+  .pet.sleep .eyes { transform: scaleY(.25); transform-origin: 50% 45%; }
+  .pet.sleep .zzz { opacity: 1; }
+
+  /* ---------- what he is doing right now ---------- */
+  .walker.walking .legA { animation: step .3s steps(1) infinite; }
+  .walker.walking .legB { animation: step .3s steps(1) infinite .15s; }
+  .walker.faceL .gaze { transform: translateX(-.8px); }
+  .walker.faceR .gaze { transform: translateX(.8px); }
+  .walker.r-jump .baby { animation: jump .55s ease-out 2; }
+  .walker.r-spin .baby { animation: spin .9s ease-in-out; transform-origin: center; }
+  .walker.r-wave .armL { animation: wave .35s steps(1) 4 .17s; }
+  .walker.r-wave .armR { animation: wave .35s steps(1) 4; }
+  .walker.r-giggle .baby { animation: shake .25s ease-in-out 5; }
+  .walker.r-giggle .eyes, .walker.r-love .eyes, .walker.petting .eyes, .walker.stretch .eyes {
+    transform: scaleY(.3); transform-origin: 50% 40%; animation: none;
+  }
+  .walker.r-love .heart { animation: love 1.6s ease-out; }
+  .walker.r-love .bubble { opacity: 0 !important; }
+  .walker.r-wake .baby { animation: jump .5s ease-out; }
+  .walker.r-wake .eyes { transform: none; animation: none; }
+  .walker.r-wake .zzz { opacity: 0; }
+  /* petted: hearts, then he dozes off under the finger */
+  .walker.petting .baby { animation: bob 2s ease-in-out infinite; }
+  /* robots don't breathe: standing still is standing still */
+  .pet.robot.idle .baby, .pet.robot.sleep .baby, .walker.petting .pet.robot .baby { animation: none; }
+  .pet.robot.x-sad .baby { animation: none !important; }
+  .walker.dozing .eyes { transform: scaleY(.15); }
+  .walker.dozing .zzz { opacity: 1; }
+  .walker.dozing .smile { display: none; }
+  .hp { position: absolute; color: var(--c); font-size: calc(var(--k, 1) * min(4vw, 5.5vh)); pointer-events: none;
+        animation: hp 1.3s ease-out forwards; }
+  /* picked up: legs dangle, arms up, and a plop when let go */
+  .walker.held { z-index: 4; }
+  .walker.held .legA { animation: dangle .4s ease-in-out infinite alternate; }
+  .walker.held .legB { animation: dangle .4s ease-in-out infinite alternate-reverse; }
+  .walker.held .armL, .walker.held .armR { transform: translateY(-1.6px); animation: none; }
+  .walker.held .baby { animation: none; }
+  .walker.plop .baby { animation: plop .45s ease-out; transform-origin: 50% 100%; }
+  /* the break knock and the stretch afterwards */
+  .walker.knockhit .armR { transform: translate(-1px, -1.2px) scale(1.5); }
+  .walker.stretch .armL, .walker.stretch .armR { animation: stretch 2.4s ease-in-out; }
+  .walker.stretch .baby { animation: tall 2.4s ease-in-out; transform-origin: 50% 100%; }
+  .ring { position: fixed; border: 3px solid rgba(232, 228, 220, .55); border-radius: 50%;
+          pointer-events: none; animation: ring .7s ease-out forwards; z-index: 6; }
+
+  /* the close-up: he walks up to the screen and looks at you */
+  #usage { transition: opacity 1s; }
+  #stage.close #usage { opacity: 0 !important; }
+  .walker.close .caption, .walker.close .zzz, .walker.close .bubble { opacity: 0 !important; }
+  .walker.close { z-index: 5; }
+  .walker.near .shine { opacity: 1; }
+  /* up close his body covers the screen; on a narrow screen his eyes move
+     closer together and get smaller so both still fit */
+  .eyeL, .eyeR { transform-box: fill-box; transform-origin: center; transition: transform 3s ease-out; }
+  .walker.near .eyeL, .walker.near .eyeR { transition: transform 3.4s ease-in; }
+  .walker.near .baby, .walker.near .armL, .walker.near .armR { animation: none !important; }
+  .walker.near .sweat, .walker.near .puffs, .walker.near .mouth, .walker.near .tongue { display: none; }
+  .walker.near .eye { transform: none; }
+  .walker.near .eyeL { transform: translateX(var(--dx)) scale(var(--es)); }
+  .walker.near .eyeR { transform: translateX(calc(-1 * var(--dx))) scale(var(--es)); }
+  .walker.near.faceL .gaze { transform: translateX(-.3px); }
+  .walker.near.faceR .gaze { transform: translateX(.3px); }
+  .walker.stare .eyes { animation: blink 2.6s infinite; transform-origin: 50% 40%; transform: none; }
+
+  /* drawing styles */
+  body.soft .pet svg, body.soft .mini svg, body.soft .chat svg { shape-rendering: geometricPrecision; }
+  body.outline .body { stroke: rgba(0, 0, 0, .5); stroke-width: .25; }
+  body.outline .piece { stroke: none; }
+
+  @keyframes bob    { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-.35px); } }
+  @keyframes hop    { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-.9px); } }
+  @keyframes jump   { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-2.2px); } }
+  @keyframes shake  { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-.4px); } 75% { transform: translateX(.4px); } }
+  @keyframes blink  { 0%,94%,100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+  @keyframes peek   { 0%,70%,100% { transform: translateX(0); } 78%,86% { transform: translateX(.5px); } }
+  @keyframes look   { 0%,100% { transform: translateX(0); } 33% { transform: translateX(.6px); } 66% { transform: translateX(-.6px); } }
+  @keyframes step   { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-.6px); } }
+  @keyframes wave   { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+  @keyframes pulse  { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+  @keyframes float  { 0% { transform: translate(0,0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(2px,-4px); opacity: 0; } }
+  @keyframes drip   { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(2px); opacity: 0; } }
+  @keyframes spin   { to { transform: rotate(360deg); } }
+  @keyframes pant   { 0%,100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(.3px) scaleY(.96); } }
+  @keyframes puff   { 0% { opacity: 0; transform: translate(0,0); } 30% { opacity: .8; } 100% { opacity: 0; transform: translate(-2px,-1px); } }
+  @keyframes twinkle { 0%,100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.25) rotate(45deg); } }
+  @keyframes dangle { from { transform: translateX(-.4px) rotate(-12deg); } to { transform: translateX(.4px) rotate(12deg); } }
+  @keyframes plop   { 0% { transform: scale(1.15, .75); } 60% { transform: scale(.95, 1.08); } 100% { transform: none; } }
+  @keyframes stretch { 0%,100% { transform: translateY(0); } 25%,75% { transform: translateY(-3.5px); } }
+  @keyframes tall   { 0%,100% { transform: scaleY(1); } 25%,75% { transform: scaleY(1.08); } }
+  @keyframes ring   { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+  @keyframes hp     { from { transform: translate(0,0) scale(.6); opacity: 0; } 20% { opacity: 1; } to { transform: translate(0,-140%) scale(1.1); opacity: 0; } }
+  @keyframes love {
+    0%   { opacity: 0; transform: translate(-50%, 20%) scale(.5); }
+    25%  { opacity: 1; transform: translate(-50%, 0) scale(1.2); }
+    70%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -60%) scale(1); }
+  }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+  /* ---------- usage ---------- */
+  #usage { width: min(40vw, 520px); }
+  @media (orientation: portrait) { #usage { width: min(84vw, 560px); } }
+  .meter { margin-bottom: 3.6vh; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .label { font-size: min(3.2vw, 4.6vh, 26px); color: var(--dim); }
+  .pct { font-size: min(7vw, 10vh, 64px); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .track {
+    position: relative; height: min(2.2vw, 3.2vh, 18px); margin: 1.2vh 0;
+    background: var(--track); border-radius: 99px; overflow: hidden;
+  }
+  .fill { height: 100%; width: 0; border-radius: 99px; background: var(--green); transition: width 1s ease, background 1s; }
+  .pace { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--dim); }
+  .reset, #today { font-size: min(2.8vw, 4vh, 22px); color: var(--dim); }
+  .reset .soon { color: var(--amber); }
+  #today { margin-bottom: .6vh; }
+  #today .swapping { color: var(--amber); }
+  /* a small clock and the weather at the top, drifting a little.
+     Always at least 34px down: on an iPad the status bar (time, Wi-Fi) and
+     the window's three-dot handle sit over the page without counting as an
+     unsafe area, and they would cover it. */
+  #top {
+    position: absolute; left: 50%; top: calc(max(env(safe-area-inset-top), 34px) + 1.4vh);
+    transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+    font-size: min(3vw, 3.6vh, 20px); color: var(--dim); font-variant-numeric: tabular-nums;
+    transition: opacity 1s;
+  }
+  #top:empty, #stage.close #top { opacity: 0; }
+  /* the Mac: round gauges for CPU, GPU, memory and heat */
+  #mac { display: flex; gap: min(3vw, 4vh, 28px); margin-bottom: 2vh; }
+  #mac:empty { display: none; }
+  /* the gauges share the panel's width, each at most 104px */
+  .dial { flex: 1 1 0; min-width: 0; max-width: 104px; text-align: center; font-size: min(2.2vw, 3vh, 17px); color: var(--dim); }
+  .dial svg { display: block; width: 100%; height: auto; margin: 0 auto .4vh; }
+  .dial .back { fill: none; stroke: var(--track); stroke-width: 9; stroke-linecap: round; }
+  .dial .bar { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray 1s ease, stroke .6s; }
+  .dial .num { font-size: 26px; font-weight: 700; fill: var(--text); font-variant-numeric: tabular-nums; }
+  .dial .unit { font-size: 13px; fill: var(--dim); }
+  .dial .seg { fill: none; stroke: var(--track); stroke-width: 9; transition: stroke .6s; }
+  .dial .word { font-size: 17px; font-weight: 700; transition: fill .6s; }
+  .dial.hot .on { animation: pulse 1.6s ease-in-out infinite; }
+  #foot { font-size: min(2.6vw, 3.6vh, 20px); color: var(--dim); }
+  #foot.old { color: var(--amber); }
+  #foot .tap { color: var(--accent); }
+
+  /* burn-in care: dimmer when nothing is happening */
+
+  /* ---------- the other pages ---------- */
+  .page { position: absolute; inset: 0; background: var(--bg); display: none; z-index: 10; }
+  .page.on { display: block; animation: fadein .35s ease; }
+  /* the page being left stays underneath while the next one fades in */
+  .page.under { display: block; z-index: 9; }
+  .page.tall { overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+  .page.tall .wrap { padding-bottom: 8vh; }
+  .wrap { position: absolute; left: 0; top: 0; width: min(88vw, 620px); }
+  .page h2 { margin: 0 0 2.4vh; font-size: min(5vw, 6vh, 34px); font-weight: 700; color: var(--text); }
+  .page .small { font-size: min(2.8vw, 3.6vh, 18px); color: var(--dim); margin-top: 2vh; }
+  .chat { display: flex; align-items: center; gap: min(3.5vw, 24px); margin-bottom: 2.2vh; }
+  .chat svg { width: min(11vw, 12vh, 64px); flex: none; shape-rendering: crispEdges; }
+  .chat .name { font-size: min(4vw, 5vh, 26px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat .what { font-size: min(3.2vw, 4vh, 20px); color: var(--dim); }
+  .chat.needs .what { color: var(--amber); }
+  #chart { width: 100%; height: auto; display: block; }
+  #chart text, #bars text { fill: var(--dim); font-size: 20px; }
+  #bars { width: 100%; height: auto; display: block; margin-top: 2vh; }
+  .legend span { margin-right: 4vw; }
+  .legend i { display: inline-block; width: 1em; height: .3em; vertical-align: middle; margin-right: .4em; border-radius: 2px; }
+  .opt { margin-bottom: 2.2vh; }
+  .opt .name { font-size: min(3.4vw, 4.2vh, 20px); color: var(--dim); margin-bottom: 1vh; }
+  .opt button {
+    font: inherit; font-size: min(3.6vw, 4.4vh, 20px); color: var(--text); background: var(--track);
+    border: 2px solid transparent; border-radius: 99px; padding: .4em 1.1em; margin: 0 .5em .4em 0;
+  }
+  .opt button.on { border-color: var(--accent); color: var(--accent); }
+  .opt.wide { grid-column: 1 / -1; }
+  .opt button.pick { display: inline-flex; flex-direction: column; align-items: center; gap: .25em;
+                     border-radius: 18px; padding: .5em .8em .35em; font-size: min(3vw, 3.6vh, 17px); }
+  .opt button.pick[hidden] { display: none; }
+  .pick svg { width: min(10vw, 9vh, 64px); height: auto; overflow: visible; shape-rendering: crispEdges; }
+  .pick .baby { animation: bob 3s ease-in-out infinite; }
+  .pick:not(.on) svg.robot .baby { animation: none; }
+  .pick.on .baby { animation: hop .7s ease-in-out infinite; }
+  @media (orientation: landscape) {
+    #p-looks .wrap, #p-history .wrap { width: min(90vw, 900px); }
+    .opts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4vw; }
+    #p-history .wrap { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4vw; align-items: end; }
+    #p-history h2, #p-history .legend { grid-column: 1 / -1; }
+  }
+  #p-clock .wrap { width: auto; text-align: center; }
+  /* the baby that comes to push the clock away */
+  .pusher { pointer-events: none; z-index: 1; }
+  #time { font-size: min(24vw, 34vh, 220px); font-weight: 200; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1; }
+  #date, #wx { font-size: min(4.5vw, 6vh, 34px); color: var(--dim); margin-top: 1.5vh; }
+  #dots { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 12px); transform: translateX(-50%);
+          z-index: 11; display: flex; gap: 10px; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  #dots.on { opacity: 1; }
+  #dots i { width: 8px; height: 8px; border-radius: 50%; background: #3a3833; }
+  #dots i.on { background: var(--text); }
+</style>
+</head>
+<body class="pixel">
+<div id="safe"></div>
+<canvas id="sky"></canvas>
+<div id="stage">
+  <div id="top"></div>
+  <div id="babies"></div>
+  <div id="usage">
+    <div class="meter" id="m5">
+      <div class="row"><span class="label">Session (5 h)</span><span class="pct">--</span></div>
+      <div class="track"><div class="fill"></div><div class="pace"></div></div>
+      <div class="reset">&nbsp;</div>
+    </div>
+    <div class="meter" id="mw">
+      <div class="row"><span class="label">Week</span><span class="pct">--</span></div>
+      <div class="track"><div class="fill"></div><div class="pace"></div></div>
+      <div class="reset">&nbsp;</div>
+    </div>
+    <div id="mac"></div>
+    <div id="today"></div>
+    <div id="foot">waiting for the Mac</div>
+  </div>
+</div>
+
+<section class="page" id="p-chats"><div class="wrap">
+  <h2>Chats</h2>
+  <div id="chatlist"></div>
+  <div class="small" id="chatsum"></div>
+</div></section>
+
+<section class="page" id="p-history"><div class="wrap">
+  <h2>Last 7 days</h2>
+  <div class="small legend"><span><i style="background: var(--accent)"></i>session</span><span><i style="background: var(--blue)"></i>week</span></div>
+  <div><svg id="chart" viewBox="0 0 700 220"></svg></div>
+  <div>
+    <svg id="bars" viewBox="0 0 700 125"></svg>
+    <div class="small" id="streak"></div>
+    <div class="small">Weather data by Open-Meteo.com (CC BY 4.0)</div>
+  </div>
+</div></section>
+
+<section class="page" id="p-looks"><div class="wrap">
+  <h2>Looks and sound</h2>
+  <div class="opts">
+    <div class="opt wide" data-key="pet"><div class="name">Character</div>
+      <button class="pick" data-v="pip"><svg data-kind="pip"></svg>Pip</button><button class="pick" data-v="pocket"><svg data-kind="pocket"></svg>Pocket bot</button><button class="pick" data-v="trundle"><svg data-kind="trundle"></svg>Trundle</button><button class="pick" data-v="loaf"><svg data-kind="loaf"></svg>Loaf</button><button class="pick" data-v="custom" hidden><svg data-kind="custom"></svg><span></span></button></div>
+    <div class="opt" data-key="style"><div class="name">Style</div>
+      <button data-v="pixel">Pixel</button><button data-v="soft">Soft</button><button data-v="outline">Outline</button></div>
+    <div class="opt" data-key="sound"><div class="name">Sound (never at night)</div>
+      <button data-v="on">On</button><button data-v="quiet">Quiet</button><button data-test>Test</button></div>
+    <div class="opt" data-key="acc"><div class="name">Hats and accessories</div>
+      <button data-v="on">On</button><button data-v="off">Off</button></div>
+    <div class="opt" data-key="weather"><div class="name">Weather in his world</div>
+      <button data-v="on">On</button><button data-v="off">Off</button></div>
+    <div class="opt" data-key="knock"><div class="name">Knock for a break after 50 minutes</div>
+      <button data-v="on">On</button><button data-v="off">Off</button></div>
+    <div class="opt" data-key="tools"><div class="name">What he holds for each tool</div>
+      <button data-v="on">On</button><button data-v="off">Off</button></div>
+    <div class="opt" data-key="helpers"><div class="name">Little helpers for sub-agents</div>
+      <button data-v="on">On</button><button data-v="off">Off</button></div>
+    <div class="opt" data-key="gauges"><div class="name">Mac gauges (tap each)</div>
+      <button data-g="cpu">CPU</button><button data-g="gpu">GPU</button><button data-g="mem">Memory</button><button data-g="heat">Heat</button><button data-g="swap">Swap</button></div>
+    <div class="opt" data-key="top"><div class="name">Clock and weather at the top</div>
+      <button data-v="on">On</button><button data-v="off">Off</button></div>
+  </div>
+  <div class="small">Swipe left and right for pages, up for the clock.</div>
+</div></section>
+
+<section class="page" id="p-clock"><div class="wrap">
+  <div id="time">--:--</div>
+  <div id="date"></div>
+  <div id="wx"></div>
+</div></section>
+
+<div id="dots"><i></i><i></i><i></i><i></i></div>
+
+<template id="tpl">
+<div class="walker"><div class="pet">
+  <div class="bubble">!</div>
+  <div class="heart">♥</div>
+  <svg viewBox="-1 -3 18 15" aria-label="Your coding agent">
+    <g class="baby">
+      <!-- legs, arms and body: the chosen character, see KINDS -->
+      <g class="art"></g>
+      <!-- scarf for cold days -->
+      <g class="acc scarf">
+        <rect x="1.7" y="6.4" width="12.6" height="1" fill="#c94a4a"/>
+        <rect x="2.6" y="6.4" width=".6" height="1" fill="#a83a3a"/>
+        <rect x="4.2" y="6.4" width=".6" height="1" fill="#a83a3a"/>
+        <rect x="5.8" y="6.4" width=".6" height="1" fill="#a83a3a"/>
+        <rect x="7.4" y="6.4" width=".6" height="1" fill="#a83a3a"/>
+        <rect x="9" y="6.4" width=".6" height="1" fill="#a83a3a"/>
+        <rect x="10.6" y="6.4" width=".6" height="1" fill="#a83a3a"/>
+        <rect x="12.2" y="6.4" width=".6" height="1" fill="#a83a3a"/>
+        <rect x="13.4" y="6.4" width="1.5" height="2.1" fill="#c94a4a"/>
+        <rect x="13.4" y="7.4" width="1.5" height=".3" fill="#e8e4dc"/>
+        <rect x="13.4" y="7.95" width="1.5" height=".3" fill="#e8e4dc"/>
+        <rect x="13.45" y="8.5" width=".35" height=".45" fill="#e8e4dc"/>
+        <rect x="13.98" y="8.5" width=".35" height=".45" fill="#e8e4dc"/>
+        <rect x="14.5" y="8.5" width=".35" height=".45" fill="#e8e4dc"/>
+      </g>
+      <!-- eyes -->
+      <g class="gaze"><g class="eyes">
+        <g class="eyeL">
+          <rect class="eye" x="5" y="3" width="1" height="2"/>
+          <rect class="shine" x="5.15" y="3.2" width=".35" height=".35"/>
+          <g class="star"><rect x="4.4" y="3.6" width="2.2" height=".8"/><rect x="5.1" y="2.9" width=".8" height="2.2"/></g>
+        </g>
+        <g class="eyeR">
+          <rect class="eye" x="10" y="3" width="1" height="2"/>
+          <rect class="shine" x="10.15" y="3.2" width=".35" height=".35"/>
+          <g class="star"><rect x="9.4" y="3.6" width="2.2" height=".8"/><rect x="10.1" y="2.9" width=".8" height="2.2"/></g>
+        </g>
+      </g></g>
+      <g class="brows" fill="#000">
+        <rect class="brL" x="4.4" y="2" width="2.2" height=".4"/>
+        <rect class="brR" x="9.4" y="2" width="2.2" height=".4"/>
+      </g>
+      <g class="smile" fill="#000">
+        <rect x="6.9" y="5.4" width=".4" height=".4"/><rect x="7.3" y="5.8" width="1.4" height=".4"/><rect x="8.7" y="5.4" width=".4" height=".4"/>
+      </g>
+      <g class="mouth" fill="#000">
+        <rect x="6.9" y="6" width=".4" height=".4"/><rect x="7.3" y="5.6" width="1.4" height=".4"/><rect x="8.7" y="6" width=".4" height=".4"/>
+      </g>
+      <g class="tongue"><rect x="7.2" y="5.4" width="1.8" height=".4" fill="#000"/><rect x="8.1" y="5.8" width=".9" height=".6" fill="#e98a8a"/></g>
+      <g class="puffs"><rect x="5.6" y="5.8" width=".7" height=".5"/><rect x="5.6" y="5.6" width=".5" height=".5"/></g>
+      <!-- sunglasses at weekends -->
+      <g class="acc sun">
+        <rect x="4.2" y="2.7" width="2.6" height="1.7" fill="#111"/>
+        <rect x="9.2" y="2.7" width="2.6" height="1.7" fill="#111"/>
+        <rect x="6.8" y="3.1" width="2.4" height=".4" fill="#111"/>
+        <rect x="4.5" y="2.95" width=".7" height=".3" fill="#fff" opacity=".5"/>
+        <rect x="9.5" y="2.95" width=".7" height=".3" fill="#fff" opacity=".5"/>
+      </g>
+      <!-- hats: hard hat for Bash, nightcap at night, party hat on the birthday -->
+      <g class="hat hardhat">
+        <rect x="4" y="-1.4" width="8" height="2.2" fill="#f2c14e"/>
+        <rect x="7.5" y="-1.9" width="1" height=".6" fill="#f2c14e"/>
+        <rect x="2.6" y=".4" width="10.8" height=".8" fill="#c9962a"/>
+      </g>
+      <g class="hat nightcap">
+        <rect x="3.4" y="-1" width="8.6" height="1.3" fill="#5b6cc2"/>
+        <rect x="6" y="-1.9" width="5.8" height="1" fill="#5b6cc2"/>
+        <rect x="10" y="-2.6" width="3" height=".8" fill="#5b6cc2"/>
+        <rect x="12.6" y="-2.6" width="1" height="1.5" fill="#5b6cc2"/>
+        <rect x="12.5" y="-1.3" width="1.2" height="1.2" fill="#e8e4dc"/>
+        <rect x="2.4" y=".2" width="11.2" height=".9" fill="#e8e4dc"/>
+      </g>
+      <g class="hat party">
+        <rect x="5.5" y="-.2" width="5" height="1.2" fill="#6fbf73"/>
+        <rect x="6.3" y="-1.2" width="3.4" height="1" fill="#e0604f"/>
+        <rect x="7.1" y="-2.1" width="1.8" height=".9" fill="#7fb6e8"/>
+        <rect x="7.6" y="-2.8" width=".8" height=".7" fill="#f2c14e"/>
+      </g>
+      <!-- what he holds -->
+      <g class="prop p-read">
+        <rect x="15" y="2.4" width=".7" height="2.2" fill="#8a6440"/>
+        <rect x="13.9" y="-.4" width="2.9" height="2.9" fill="rgba(170,210,255,.3)" stroke="#cfd8e3" stroke-width=".45"/>
+      </g>
+      <g class="prop p-edit">
+        <rect x="15.6" y=".1" width=".9" height=".5" fill="#e98a8a"/>
+        <rect x="15.6" y=".6" width=".9" height="3.6" fill="#f2c14e"/>
+        <rect x="15.6" y="4.2" width=".9" height=".6" fill="#e8d2a8"/>
+        <rect x="15.85" y="4.8" width=".4" height=".4" fill="#333"/>
+      </g>
+      <g class="prop p-web">
+        <circle cx="15.8" cy="2.2" r="1.5" fill="#4a90d9"/>
+        <rect x="14.9" y="1.4" width="1" height=".8" fill="#6fbf73"/>
+        <rect x="15.9" y="2.5" width=".9" height=".7" fill="#6fbf73"/>
+      </g>
+      <g class="prop p-umbrella">
+        <rect x="14.6" y="-.6" width=".5" height="5.2" fill="#cfcac2"/>
+        <rect x="9.6" y="-1.6" width="10" height="1" fill="#7f6fd0"/>
+        <rect x="11" y="-2.4" width="7.2" height=".8" fill="#7f6fd0"/>
+        <rect x="14.6" y="-3" width=".5" height=".6" fill="#cfcac2"/>
+      </g>
+      <rect class="sweat" x="13" y="1.5" width=".7" height="1"/>
+    </g>
+    <g class="zzz">
+      <text x="13" y="0">z</text>
+      <text x="14.5" y="-1">z</text>
+    </g>
+  </svg>
+  <div class="caption"></div>
+</div></div>
+</template>
+
+<script>
+  const key = new URLSearchParams(location.search).get("key") || "";
+  // served by the Mac, the manifest needs the key too
+  if (key) document.getElementById("manifest").href = "manifest.webmanifest?key=" + encodeURIComponent(key);
+  let data = null;          // last thing the Mac sent
+  let lastHeard = 0;        // when we last heard from the Mac
+  let lastMood = "";
+  let moodSince = Date.now();
+  let soundOn = false;
+  let audio = null;
+
+  // ---------- settings, kept on this phone only ----------
+  const settings = { pet: "pip", style: "pixel", sound: "on", acc: "on", weather: "on", knock: "on",
+                     tools: "on", helpers: "on", gauges: "cpu gpu mem heat swap", top: "on" };
+  try { Object.assign(settings, JSON.parse(localStorage.getItem("terrarium-settings") || "{}")); } catch (e) {}
+  function saveSettings() {
+    try { localStorage.setItem("terrarium-settings", JSON.stringify(settings)); } catch (e) {}
+  }
+
+  const captions = {
+    sleep: "asleep", idle: "hanging out", working: "working",
+    needs: "needs you", done: "done!", failed: "something broke",
+  };
+
+  // Colours: the main baby is always the brand colour. Other chats get the
+  // same softness and brightness with another hue.
+  const HUES = [205, 145, 265, 45, 330, 180];
+  function colorFor(c, main) {
+    const k = kind();
+    if (main) return k.color;
+    const near = (h) => Math.min(Math.abs(h - k.hue), 360 - Math.abs(h - k.hue)) < 26;
+    const hues = HUES.filter((h) => !near(h));
+    return "hsl(" + hues[(c - 1 + hues.length) % hues.length] + ", 63%, 60%)";
+  }
+
+  function isNight() { const h = new Date().getHours(); return h >= 23 || h < 7; }
+  function lostMac() { return Date.now() - lastHeard > 150000; }  // the Mac sends at least once a minute
+
+  function fmtLeft(seconds) {
+    if (seconds <= 0) return "resetting";
+    const d = Math.floor(seconds / 86400);
+    const h = Math.floor((seconds % 86400) / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    if (d > 0) return "resets in " + d + "d " + h + "h";
+    if (h > 0) return "resets in " + h + "h " + m + "m";
+    return "resets in " + m + "m";
+  }
+  function fmtMinutes(seconds) {
+    const m = Math.max(0, Math.floor(seconds / 60));
+    return m < 60 ? m + "m" : Math.floor(m / 60) + "h " + (m % 60) + "m";
+  }
+  function hhmm(t) { return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+
+  // When the session limit will be reached at the pace of the last 90 minutes.
+  function forecast(w) {
+    if (!w || !w.resets || !data || !data.history) return null;
+    const now = Date.now() / 1000;
+    const start = Math.max(now - 90 * 60, w.resets - 5 * 3600);
+    const pts = data.history.filter((h) => h[0] >= start && h[1] != null);
+    pts.push([now, w.pct]);
+    if (pts.length < 2 || pts[pts.length - 1][0] - pts[0][0] < 20 * 60) return null;
+    const rate = (pts[pts.length - 1][1] - pts[0][1]) / (pts[pts.length - 1][0] - pts[0][0]);
+    if (rate <= 0 || w.pct >= 100) return null;
+    const eta = now + (100 - w.pct) / rate;
+    return eta < w.resets ? eta : null;
+  }
+
+  function drawMeter(id, w, windowSeconds, withForecast) {
+    const el = document.getElementById(id);
+    const pct = el.querySelector(".pct");
+    const fill = el.querySelector(".fill");
+    const pace = el.querySelector(".pace");
+    const reset = el.querySelector(".reset");
+    if (!w) {
+      pct.textContent = "--";
+      fill.style.width = "0";
+      pace.style.display = "none";
+      reset.innerHTML = "&nbsp;";
+      return;
+    }
+    const p = Math.max(0, Math.min(100, w.pct));
+    pct.textContent = Math.round(p) + "%";
+    fill.style.width = p + "%";
+    const now = Date.now() / 1000;
+    if (w.resets) {
+      const left = w.resets - now;
+      const elapsed = 100 * (1 - left / windowSeconds);
+      pace.style.display = "block";
+      pace.style.left = Math.max(0, Math.min(100, elapsed)) + "%";
+      // green at or behind pace, amber ahead of it, red when full
+      fill.style.background = p >= 100 ? "var(--red)" : p > elapsed + 5 ? "var(--amber)" : "var(--green)";
+      reset.textContent = fmtLeft(left);
+      const eta = withForecast && forecast(w);
+      if (eta) {
+        const s = document.createElement("span");
+        s.className = "soon";
+        s.textContent = " · limit around " + hhmm(eta * 1000);
+        reset.appendChild(s);
+      }
+    } else {
+      pace.style.display = "none";
+      fill.style.background = p >= 80 ? "var(--amber)" : "var(--green)";
+      reset.innerHTML = "&nbsp;";
+    }
+  }
+
+  const WEATHER = { clear: "clear", cloudy: "cloudy", fog: "foggy", rain: "rain", drizzle: "drizzle", snow: "snow", storm: "storm" };
+  function weatherKind(code) {
+    if (code == null) return null;
+    if (code <= 1) return "clear";
+    if (code <= 3) return "cloudy";
+    if (code === 45 || code === 48) return "fog";
+    if (code >= 51 && code <= 57) return "drizzle";
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+    if (code >= 95) return "storm";
+    return "cloudy";
+  }
+  function weatherNow() {
+    const w = data && !lostMac() && data.weather;
+    return w ? { temp: Math.round(w.temp), kind: weatherKind(w.code), place: w.place || "" } : null;
+  }
+
+  // ---------- render: the Mac's latest news onto the page ----------
+  let lastFive = null;
+  function render() {
+    const now = Date.now();
+    const lost = lostMac();
+    const mood = data && !lost ? data.mood : "sleep";
+    const usage = (data && data.usage) || {};
+
+    if (mood !== lastMood) {
+      lastMood = mood;
+      moodSince = now;
+      if (mood === "needs" && page !== "home") showPage("home");
+    }
+
+    // the 5-hour window reset: a small party
+    const five = usage.five_hour;
+    if (five && lastFive != null && lastFive >= 15 && five.pct < lastFive - 10) cheer();
+    if (five) lastFive = five.pct;
+
+    // quiet: nothing for 10 minutes; night: 23:00 to 07:00 and nothing going on
+    const calm = mood === "sleep" || mood === "idle";
+    let cls = settings.style;
+    if (calm && isNight()) cls += " night";
+    else if (calm && now - moodSince > 10 * 60000) cls += " quiet";
+    document.body.className = cls;
+
+    updateBabies(lost ? [] : (data && data.chats) || null);
+
+    drawMeter("m5", five, 5 * 3600, true);
+    drawMeter("mw", usage.seven_day, 7 * 86400, false);
+
+    const today = [];
+    if (data && data.week) today.push("today " + data.week[6][1] + " prompts");
+    if (data && data.streak > 1) today.push(data.streak + "-day streak");
+    const todayEl = document.getElementById("today");
+    todayEl.textContent = today.join(" · ");
+    // swap: how much sits on disk, and amber while the Mac is moving memory there
+    const m = !lost && data && data.mac;
+    if (m && m.swap != null && gaugeOn("swap")) {
+      const sw = document.createElement("span");
+      sw.className = m.swapping ? "swapping" : "";
+      sw.textContent = "swap " + m.swap + " GB";
+      todayEl.append(today.length ? " · " : "", sw);
+    }
+    drawTop();
+
+    // the Mac's own load and heat
+    drawMac(!lost && data && data.mac);
+
+    const foot = document.getElementById("foot");
+    foot.textContent = "";
+    if (lost) {
+      foot.textContent = lastHeard ? "the Mac is asleep or offline" : "waiting for the Mac";
+      foot.className = "old";
+    } else if (usage.t) {
+      foot.textContent = "usage as of " + hhmm(usage.t * 1000);
+      foot.className = now / 1000 - usage.t > 3600 ? "old" : "";
+    } else {
+      foot.textContent = "no usage yet · send Claude a message";
+      foot.className = "";
+    }
+    if (!soundOn && settings.sound === "on") {
+      const t = document.createElement("span");
+      t.className = "tap";
+      t.textContent = " · tap for sound";
+      foot.appendChild(t);
+    }
+    if (page === "chats") drawChats();
+    if (page === "history") drawHistory();
+    if (page === "clock") drawClock();
+  }
+
+  // What a baby looks like right now, from its chat.
+  function looksFor(b, chat) {
+    const mood = b.mood;
+    const usage = (data && data.usage) || {};
+    const five = usage.five_hour, week = usage.seven_day;
+    const cls = [mood];
+    let x = null;
+    if (mood !== "sleep") {
+      if ((five && five.pct >= 100) || (week && week.pct >= 100)) x = "sad";
+      else if (five && (five.pct >= 95 || (five.pct >= 80 && forecast(five)))) x = "nervous";
+      else if (mood === "working") x = "focus";
+      if (mood === "done" && chat && chat.long) x = "star";
+    }
+    if (x) cls.push("x-" + x);
+
+    const tool = settings.tools === "on" && mood === "working" && chat && chat.tool;
+    const d = new Date();
+    const wx = settings.weather === "on" ? weatherNow() : null;
+    const acc = settings.acc === "on";
+    const bday = data && data.birthday;
+    const isBday = bday && bday === String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    let hat = null;
+    if (acc && isBday) hat = "party";
+    else if (tool === "bash") hat = "hardhat";
+    else if (acc && isNight()) hat = "nightcap";
+    if (hat) cls.push("h-" + hat);
+    let prop = null;
+    if (tool === "read" || tool === "edit" || tool === "web") prop = tool;
+    else if (acc && wx && (wx.kind === "rain" || wx.kind === "storm" || wx.kind === "drizzle") && mood !== "working") prop = "umbrella";
+    if (prop) cls.push("p-" + prop);
+    const weekend = d.getDay() === 0 || d.getDay() === 6;
+    if (acc && weekend && d.getHours() >= 9 && d.getHours() < 19 && (!wx || wx.kind === "clear" || wx.kind === "cloudy")) cls.push("a-sun");
+    const winter = d.getMonth() === 11 || d.getMonth() <= 1;
+    if (acc && (winter || (wx && wx.temp < 8))) cls.push("a-scarf");
+    return cls.join(" ");
+  }
+
+  function captionFor(b, chat, many) {
+    const mood = b.mood;
+    let text = captions[mood] || mood;
+    if (chat && chat.since && (mood === "working" || mood === "needs")) {
+      text += " " + fmtMinutes(Date.now() / 1000 - chat.since);
+    }
+    const project = chat && chat.project;
+    if (chat && chat.title) return { project: shortName(chat.title), text };
+    return { project: project && (many || mood === "needs") ? project : "", text };
+  }
+
+  // ---------- the Mac's load and heat ----------
+  function addSvg(parent, tag, attrs) {
+    return parent.appendChild(svgEl(tag, attrs));
+  }
+  function loadColor(p) { return p >= 85 ? "var(--red)" : p >= 60 ? "var(--amber)" : "var(--green)"; }
+
+  // a three-quarter ring, open at the bottom, filled as far as the percent
+  function makeGauge(name) {
+    const box = document.createElement("div");
+    box.className = "dial";
+    const svg = addSvg(box, "svg", { viewBox: "0 0 100 100" });
+    const arc = "M21.7 78.3 A40 40 0 1 1 78.3 78.3";
+    addSvg(svg, "path", { d: arc, class: "back" });
+    box.bar = addSvg(svg, "path", { d: arc, class: "bar", pathLength: 100, "stroke-dasharray": "0 100" });
+    box.num = addSvg(svg, "text", { x: 50, y: 58, "text-anchor": "middle", class: "num" });
+    addSvg(svg, "text", { x: 50, y: 88, "text-anchor": "middle", class: "unit" }).textContent = "%";
+    box.appendChild(document.createTextNode(name));
+    // color: by percent, or a colour given (memory goes by macOS's pressure)
+    box.show = (p, color) => {
+      box.num.textContent = p;
+      box.bar.setAttribute("stroke-dasharray", Math.max(0.5, p) + " 100");
+      box.bar.style.stroke = color || loadColor(p);
+    };
+    return box;
+  }
+
+  // no degrees, only a level from macOS (0 to 3), so the same ring as CPU
+  // and GPU cut into four steps that light up one by one, the word inside
+  function makeHeat() {
+    const box = document.createElement("div");
+    box.className = "dial";
+    const svg = addSvg(box, "svg", { viewBox: "0 0 100 100" });
+    // the 270-degree ring from 135 deg (bottom left) clockwise, with small gaps
+    const segs = [];
+    for (let i = 0; i < 4; i++) {
+      const a0 = (135 + i * 67.5 + 3) * Math.PI / 180, a1 = (135 + (i + 1) * 67.5 - 3) * Math.PI / 180;
+      const pt = (a) => (50 + 40 * Math.cos(a)).toFixed(2) + " " + (50 + 40 * Math.sin(a)).toFixed(2);
+      segs.push(addSvg(svg, "path", { d: "M" + pt(a0) + " A40 40 0 0 1 " + pt(a1), class: "seg" }));
+    }
+    box.word = addSvg(svg, "text", { x: 50, y: 56, "text-anchor": "middle", class: "word" });
+    box.appendChild(document.createTextNode("heat"));
+    box.show = (level) => {
+      const lv = Math.max(0, Math.min(3, level));
+      const color = lv >= 2 ? "var(--red)" : lv === 1 ? "var(--amber)" : "var(--green)";
+      segs.forEach((g, i) => {
+        g.style.stroke = i <= lv ? color : "";
+        g.classList.toggle("on", i <= lv);
+      });
+      box.word.textContent = ["cool", "warm", "hot", "very hot"][lv];
+      box.word.style.fill = color;
+      box.word.style.fontSize = lv === 3 ? "13px" : "";
+      box.className = "dial" + (lv >= 2 ? " hot" : "");
+    };
+    return box;
+  }
+
+  function gaugeOn(g) { return settings.gauges.split(" ").includes(g); }
+  let macDials = null;
+  function drawMac(m) {
+    const mac = document.getElementById("mac");
+    if (!m) {
+      mac.textContent = "";
+      macDials = null;
+      return;
+    }
+    if (!macDials) {
+      macDials = { cpu: makeGauge("CPU"), gpu: makeGauge("GPU"), mem: makeGauge("memory"), heat: makeHeat() };
+      mac.append(macDials.cpu, macDials.gpu, macDials.mem, macDials.heat);
+    }
+    // a gauge shows when it is switched on in Looks and the Mac sent it
+    const shown = (g, v) => { macDials[g].style.display = gaugeOn(g) && v != null ? "" : "none"; return gaugeOn(g) && v != null; };
+    if (shown("cpu", m.cpu)) macDials.cpu.show(m.cpu);
+    if (shown("gpu", m.gpu)) macDials.gpu.show(m.gpu);
+    // memory is often 80-90% full and fine; the colour says when it is not
+    if (shown("mem", m.mem)) macDials.mem.show(m.mem, ["var(--green)", "var(--amber)", "var(--red)"][m.squeeze || 0]);
+    if (shown("heat", m.heat)) macDials.heat.show(m.heat);
+    mac.style.display = settings.gauges.trim() ? "" : "none";
+  }
+
+  // the chat's name, cut to its first few words when it is long
+  function shortName(title) {
+    const words = title.split(" ");
+    let out = "";
+    for (const w of words.slice(0, 3)) {
+      if (out && (out + " " + w).length > 22) break;
+      out = out ? out + " " + w : w.slice(0, 22);
+    }
+    return out.length < title.length ? out + "…" : out;
+  }
+
+  // ---------- sound: browsers only allow it after a tap ----------
+  function canPlay() { return soundOn && audio && settings.sound === "on" && !isNight(); }
+  function tone(f0, f1, at, dur, type, vol) {
+    const t = audio.currentTime + at;
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(audio.destination);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+  function boop(force) {
+    if (!audio || (!force && !canPlay())) return;
+    tone(520, 780, 0, 0.12, "sine", 0.22);
+    tone(780, 620, 0.11, 0.18, "sine", 0.18);
+  }
+  function knockSound(force) {
+    if (!audio || (!force && !canPlay())) return;
+    [0, 0.17].forEach((at) => {
+      tone(190, 70, at, 0.11, "triangle", 0.5);
+      tone(900, 300, at, 0.03, "square", 0.05);
+    });
+  }
+  function cheerSound() {
+    if (!canPlay()) return;
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, f, i * 0.09, 0.2, "sine", 0.14));
+  }
+  function unlockSound() {
+    if (soundOn) return;
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      soundOn = true;
+      if (settings.sound === "on" && !isNight()) boop(true);   // so you hear that it works
+    } catch (e) {}
+    render();
+  }
+
+  // ---- keep the screen on (works on https or localhost only) ----
+  async function keepAwake() {
+    try {
+      if ("wakeLock" in navigator) await navigator.wakeLock.request("screen");
+    } catch (e) { /* not allowed here, the phone's own setting has to do it */ }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") keepAwake();
+  });
+  keepAwake();
+
+  // ---------- where things may go ----------
+  const stage = document.getElementById("stage");
+  const panel = document.getElementById("usage");
+  const babiesEl = document.getElementById("babies");
+  const tpl = document.getElementById("tpl");
+  const safeEl = document.getElementById("safe");
+  const SWAP_EVERY = 8 * 60000;
+  const DRIFT_EVERY = 3 * 60000;   // text drifts a little against burn-in,
+  const DRIFT_MS = 150000;         // slowly enough that you barely see it move    // the babies and the panel trade halves
+  let side = Math.random() < .5 ? 0 : 1;   // which half the babies are in
+  let lastSwap = Date.now();
+  let nextClose = Date.now() + 45000;      // first close-up soon, then every few minutes
+  let closeBusy = false;                   // one close-up (or knock) at a time
+
+  function insets() {
+    const s = getComputedStyle(safeEl);
+    return { t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0,
+             b: parseFloat(s.paddingBottom) || 0, l: parseFloat(s.paddingLeft) || 0 };
+  }
+  function geo() {
+    const W = innerWidth, H = innerHeight;
+    return { W, H, portrait: H > W, m: Math.min(W, H) * .04, safe: insets(),
+             uw: panel.offsetWidth, uh: panel.offsetHeight };
+  }
+  // one half of the safe part of the screen
+  function half(g, which) {
+    const s = g.safe;
+    const x0 = s.l, x1 = g.W - s.r, y0 = s.t, y1 = g.H - s.b;
+    // the top of the screen starts below the clock line, so nothing covers it
+    const top = Math.max(y0, clockBottom());
+    if (g.portrait) {
+      const mid = (y0 + y1) / 2;
+      return { x0, x1, y0: which ? mid : top, y1: which ? y1 : mid };
+    }
+    const mid = (x0 + x1) / 2;
+    return { x0: which ? mid : x0, x1: which ? x1 : mid, y0: top, y1 };
+  }
+  // the bottom of the clock line (it drifts up to 12px down), or 0 when it is off
+  function clockBottom() {
+    const t = document.getElementById("top");
+    return t.textContent ? t.offsetTop + t.offsetHeight + 12 : 0;
+  }
+  // a random top-left corner that keeps a w x h box inside the zone
+  function spotIn(z, w, h, m, top) {
+    const x0 = z.x0 + m, x1 = Math.max(x0, z.x1 - m - w);
+    const y0 = z.y0 + m + top, y1 = Math.max(y0, z.y1 - m - h);
+    return { x: x0 + Math.random() * (x1 - x0), y: y0 + Math.random() * (y1 - y0) };
+  }
+  function speed() { const g = geo(); return Math.max(g.W, g.H) * .07; }  // pixels a second
+  function placePanel(ms) {
+    const g = geo();
+    const z = half(g, 1 - side);
+    // on a small screen the panel can be bigger than its half: shrink it to fit
+    const k = Math.min(1, (z.x1 - z.x0 - 2 * g.m) / g.uw, (z.y1 - z.y0 - 2 * g.m) / g.uh);
+    const p = spotIn(z, g.uw * k, g.uh * k, g.m, 0);
+    panel.style.transition = (ms ? "transform " + ms + "ms ease-in-out, " : "") + "opacity 1s";
+    panel.style.transform = "translate(" + p.x + "px," + p.y + "px) scale(" + k + ")";
+  }
+  // the panel grows when new lines arrive (the Mac gauges): find it a place again
+  let panelH = 0;
+  new ResizeObserver(() => {
+    if (Math.abs(panel.offsetHeight - panelH) < 2) return;
+    panelH = panel.offsetHeight;
+    if (!closeBusy) placePanel(1200);
+  }).observe(panel);
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+  // ---------- one baby ----------
+  const babies = [];          // babies[0] is the main one
+  const loadedAt = Date.now(); // babies there at page load just appear; later ones walk in
+  class Baby {
+    constructor(main) {
+      this.main = main;
+      this.el = tpl.content.firstElementChild.cloneNode(true);
+      this.pet = this.el.querySelector(".pet");
+      this.el.baby = this;
+      this.c = 0;
+      this.mood = "sleep";
+      this.chat = null;
+      this.pos = { x: 0, y: 0 };
+      this.side = side;
+      this.v = 0;             // goes up whenever he should stop what he is doing
+      this.tv = 0;
+      this.wakeUp = null;
+      this.tapped = null;
+      this.greeted = false;
+      this.lastReaction = "";
+      this.gone = false;
+      this.held = false;
+      this.petting = false;
+      babiesEl.appendChild(this.el);
+      // his helpers walk on their own layer, right after him, not inside him
+      this.minis = document.createElement("div");
+      this.minis.className = "minis";
+      babiesEl.appendChild(this.minis);
+      setArt(this.pet);
+      this.setColor();
+      applyStyle(this.el);
+    }
+    setColor() {
+      const c = colorFor(this.c, this.main);
+      this.el.style.setProperty("--c", c);
+      this.minis.style.setProperty("--c", c);
+    }
+    poke() { this.v++; if (this.wakeUp) this.wakeUp(); }
+    nap(ms) {
+      return new Promise((done) => {
+        if (this.v !== this.tv) return done();   // something changed: no more waiting
+        const t = setTimeout(done, ms);
+        this.wakeUp = () => { clearTimeout(t); done(); };
+      });
+    }
+    size() {
+      const cap = this.el.querySelector(".caption");
+      return { w: this.el.offsetWidth, h: Math.max(this.el.offsetHeight, cap.offsetTop + cap.offsetHeight), pw: this.pet.offsetWidth };
+    }
+    // how far the caption sticks out past the pet on each side
+    extra() { return Math.max(0, (this.el.querySelector(".caption").offsetWidth - this.pet.offsetWidth) / 2); }
+    // his pet and his caption at p, a little padded
+    parts(p, pad = 6) {
+      const pw = this.pet.offsetWidth, ph = this.pet.offsetHeight, cap = this.el.querySelector(".caption");
+      const cw = cap.offsetWidth;
+      return [
+        { x0: p.x - pad, x1: p.x + pw + pad, y0: p.y - pad, y1: p.y + ph + pad },
+        { x0: p.x + pw / 2 - cw / 2 - pad, x1: p.x + pw / 2 + cw / 2 + pad, y0: p.y + cap.offsetTop - pad, y1: p.y + cap.offsetTop + cap.offsetHeight + pad },
+      ];
+    }
+    // the room he takes standing at p, caption included
+    box(p) {
+      const s = this.size(), e = this.extra();
+      return { x0: p.x - e, x1: p.x + s.w + e, y0: p.y, y1: p.y + s.h, cx: p.x + s.w / 2, cy: p.y + s.h / 2 };
+    }
+    // a free spot in his half, as far as possible from the other babies
+    spot() {
+      const g = geo(), s = this.size();
+      // a long caption sticks out on both sides; keep it inside the safe area too
+      const extra = this.extra();
+      const z = half(g, side);
+      z.x0 += extra;
+      z.x1 -= extra;
+      // the spot whose box (pet and caption) covers the others' boxes least,
+      // and among free ones the one furthest from them
+      let best = null, bestOver = Infinity, bestGap = -1;
+      for (let i = 0; i < 120; i++) {
+        const p = spotIn(z, s.w, s.h, g.m, s.pw * .3);
+        const { over, gap } = this.crowd(p);
+        if (over < bestOver - 1 || (Math.abs(over - bestOver) <= 1 && gap > bestGap)) { bestOver = over; bestGap = gap; best = p; }
+      }
+      this.bestOver = bestOver;
+      return best;
+    }
+    // how much of the others he would cover standing at p, plus how far
+    // past the screen edge his caption would go, and the nearest one's distance
+    // (pad 0: only what really covers, without the room kept around each)
+    crowd(p, pad) {
+      const a = this.box(p), g = geo(), mine = this.parts(p, pad);
+      let over = 0, gap = Infinity;
+      babies.forEach((o) => {
+        if (o === this || o.gone) return;
+        const b = o.box(o.pos), theirs = o.parts(o.pos, pad);
+        // the pet and its caption separately, so one can stand beside another's caption
+        mine.forEach((r) => theirs.forEach((q) => {
+          over += Math.max(0, Math.min(r.x1, q.x1) - Math.max(r.x0, q.x0)) * Math.max(0, Math.min(r.y1, q.y1) - Math.max(r.y0, q.y0));
+        }));
+        gap = Math.min(gap, Math.hypot(a.cx - b.cx, a.cy - b.cy));
+      });
+      over += (Math.max(0, g.safe.l - a.x0) + Math.max(0, a.x1 - (g.W - g.safe.r))) * (a.y1 - a.y0) * 4;
+      return { over, gap };
+    }
+    set(x, y, s, ms, ease) {
+      this.el.style.transition = ms ? "transform " + ms + "ms " + ease : "none";
+      this.el.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
+    }
+    async walkTo(p, pxPerSecond, legs) {
+      const dist = Math.hypot(p.x - this.pos.x, p.y - this.pos.y);
+      if (dist < 2) return;
+      const ms = dist / pxPerSecond * 1000;
+      const v = this.v;
+      this.el.classList.toggle("faceL", p.x < this.pos.x - 1);
+      this.el.classList.toggle("faceR", p.x > this.pos.x + 1);
+      if (legs !== false) this.el.classList.add("walking");
+      this.set(p.x, p.y, 1, ms, "linear");
+      this.pos = { x: p.x, y: p.y };
+      this.keepMinis();
+      await this.nap(ms);
+      if (v !== this.v && !this.held) {
+        // stopped halfway: stay where he is now
+        const m = new DOMMatrix(getComputedStyle(this.el).transform);
+        this.set(m.e, m.f, m.a, 0);
+        this.pos = { x: m.e, y: m.f };
+      }
+      this.el.classList.remove("walking", "faceL", "faceR");
+    }
+    async lookAround() {
+      this.el.classList.add(Math.random() < .5 ? "faceL" : "faceR");
+      await this.nap(1200);
+      this.el.classList.remove("faceL", "faceR");
+    }
+
+    // He walks to the middle, then up to the screen until he fills it, looks
+    // at you, glances around, and walks back.
+    async closeUp() {
+      closeBusy = true;
+      this.tv = this.v;
+      const el = this.el;
+      const g = geo();
+      const pw = this.pet.offsetWidth;
+      // the point between his eyes, inside the walker (see the svg viewBox)
+      const cx = pw * .5, cy = pw * 7 / 18;
+      // he stops with that point in the middle of the screen
+      const mid = { x: g.W / 2 - cx, y: g.H / 2 - cy };
+      el.classList.add("close");
+      stage.classList.add("close");          // the text fades while he comes over
+      await this.walkTo(mid, speed() * 1.5);
+      this.pos = mid;
+      this.set(mid.x, mid.y, 1, 0);
+      await pause(700);
+
+      // How big one of his pixels gets: enough for his body to cover the whole
+      // screen (6 pixels each side of that point, 3 above it).
+      const u = Math.max(g.W / 12, g.H / 6) * 1.06;
+      const S = u / (pw / 18);
+      const es = Math.min(1, g.W * .18 / u);                 // eye size
+      const dx = Math.max(0, (5 * u - g.W * .42) / 2 / u);   // eyes move together
+      el.style.setProperty("--es", es);
+      el.style.setProperty("--dx", dx + "px");
+
+      // He grows around that point, so it stays put while he comes closer.
+      // Each frame he is drawn fresh at his real size: a scaled-up layer is
+      // a blown-up picture and goes blurry.
+      el.classList.add("walking", "near");
+      await this.grow(pw, cx, cy, mid, 1, S, 3400, (k) => k * k * k);
+      el.classList.remove("walking");
+      el.classList.add("stare");
+      await pause(1800);
+      el.classList.add("faceL"); await pause(900);
+      el.classList.replace("faceL", "faceR"); await pause(900);
+      el.classList.remove("faceR"); await pause(2400);
+      el.classList.remove("stare", "near");
+      el.classList.add("walking");
+      await this.grow(pw, cx, cy, mid, S, 1, 3000, (k) => 1 - (1 - k) * (1 - k) * (1 - k));
+      this.pet.style.width = "";
+      this.set(mid.x, mid.y, 1, 0);
+      el.classList.remove("walking");
+      this.tv = this.v;
+      await this.walkTo(this.spot(), speed());   // back to his half, then the text returns
+      el.classList.remove("close");
+      stage.classList.remove("close");
+      closeBusy = false;
+      nextClose = Date.now() + (4 + Math.random() * 5) * 60000;
+    }
+
+    // size him from a to b times his width over ms, keeping the point
+    // (cx, cy) inside him fixed at the same place on the screen
+    grow(pw, cx, cy, mid, a, b, ms, ease) {
+      return new Promise((done) => {
+        const t0 = performance.now();
+        const step = (now) => {
+          const k = Math.min(1, (now - t0) / ms);
+          const s = a + (b - a) * ease(k);
+          this.pet.style.width = pw * s + "px";
+          this.set(mid.x + cx - s * cx, mid.y + cy - s * cy, 1, 0);
+          if (k < 1) requestAnimationFrame(step);
+          else done();
+        };
+        requestAnimationFrame(step);
+      });
+    }
+
+    async react(kind) {
+      if (kind === "close") { if (!closeBusy) await this.closeUp(); return; }
+      const kinds = this.mood === "sleep" ? ["wake"] : ["jump", "spin", "wave", "love", "giggle"];
+      let k = kinds[Math.floor(Math.random() * kinds.length)];
+      if (k === this.lastReaction && kinds.length > 1) k = kinds[(kinds.indexOf(k) + 1) % kinds.length];
+      this.lastReaction = k;
+      this.el.classList.add("r-" + k);
+      await pause(1600);
+      this.el.classList.remove("r-" + k);
+    }
+
+    // Break time: he comes to the glass and knocks, with no words. A tap
+    // tells him you are taking a break, and he stretches with you.
+    async knock() {
+      closeBusy = true;
+      knocking = this;
+      breakAcked = false;
+      this.tv = this.v;
+      const el = this.el, g = geo();
+      const pw = this.pet.offsetWidth;
+      const cx = pw * .5, cy = pw * 7 / 18;
+      const mid = { x: g.W / 2 - cx, y: g.H * .5 - cy };
+      el.classList.add("close");
+      stage.classList.add("close");
+      await this.walkTo(mid, speed() * 1.5);
+      this.pos = mid;
+      el.style.transformOrigin = cx + "px " + cy + "px";
+      const S = Math.min(2.2, g.W * .7 / pw, g.H * .6 / pw);
+      this.set(mid.x, mid.y, S, 1600, "ease-in-out");
+      await pause(1700);
+      for (let round = 0; round < 6 && !breakAcked; round++) {
+        for (let i = 0; i < 3 && !breakAcked; i++) {
+          el.classList.add("knockhit");
+          const r = el.querySelector(".armR").getBoundingClientRect();
+          ring(r.left + r.width / 2, r.top + r.height / 2, pw * S * .35);
+          if (i === 0) knockSound();
+          await pause(170);
+          el.classList.remove("knockhit");
+          await pause(200);
+        }
+        for (let t = 0; t < 40 && !breakAcked; t++) await pause(100);
+      }
+      if (breakAcked) {
+        el.classList.add("stretch");
+        await pause(2500);
+        el.classList.remove("stretch");
+        lastAck = Date.now();
+        try { localStorage.setItem("terrarium-break", String(lastAck)); } catch (e) {}
+      } else {
+        snoozeUntil = Date.now() + 10 * 60000;
+      }
+      knocking = null;
+      this.set(mid.x, mid.y, 1, 1400, "ease-in-out");
+      await pause(1500);
+      el.style.transformOrigin = "";
+      this.tv = this.v;
+      await this.walkTo(this.spot(), speed());
+      el.classList.remove("close");
+      stage.classList.remove("close");
+      closeBusy = false;
+    }
+
+    async tick() {
+      this.tv = this.v;
+      if (this.held || this.petting) { await this.nap(1000); return; }
+      if (this.tapped) { const k = this.tapped; this.tapped = null; await this.react(k); return; }
+      if (this.resettle) {
+        // the babies changed size or his caption grew: move if he is in the way
+        this.resettle = false;
+        const now = this.crowd(this.pos).over;
+        if (now > 1) {
+          const p = this.spot();
+          if (this.bestOver < now - 1) { await this.walkTo(p, speed()); return; }
+        }
+      }
+      if (this.comeBack) {
+        // back from pushing the clock away (or walking in with him)
+        this.comeBack = false;
+        await this.walkTo(this.spot(), speed() * 1.5, true);
+        this.returning = false;
+        return;
+      }
+      const mood = this.mood;
+      const night = isNight();
+      if (mood !== "needs") this.greeted = false;
+
+      if (this.side !== side) {
+        // the halves swapped: walk over
+        this.side = side;
+        this.crossing = true;
+        await this.walkTo(this.spot(), mood === "sleep" ? speed() / 2 : speed(), true);
+        this.crossing = false;
+        return;
+      }
+      if (this.main && breakDue()) { await this.knock(); return; }
+      if (mood === "needs") {
+        if (!this.greeted && !night && !closeBusy && page === "home") { this.greeted = true; await this.closeUp(); return; }
+        await this.nap(1000);
+        return;
+      }
+      if (mood === "done" || mood === "failed") { await this.nap(1000); return; }
+      if (mood === "sleep") {
+        // asleep he hardly moves, but never stays on the same pixels
+        const p = this.spot();
+        await this.walkTo({ x: this.pos.x + (p.x - this.pos.x) * .25, y: this.pos.y + (p.y - this.pos.y) * .25 }, 3, false);
+        await this.nap(20000);
+        return;
+      }
+      if (mood === "working") {
+        await this.walkTo(this.spot(), speed() * 2);
+        await this.nap(400 + Math.random() * 1500);
+        return;
+      }
+      // hanging out
+      if (this.main && !night && !closeBusy && page === "home" && Date.now() > nextClose) { await this.closeUp(); return; }
+      await this.walkTo(this.spot(), night ? speed() / 3 : speed());
+      if (Math.random() < .6) await this.lookAround();
+      await this.nap((night ? 20000 : 4000) + Math.random() * 12000);
+    }
+    async life() {
+      await pause(30);   // his caption is written just after he is made: measure with it
+      this.pos = this.spot();
+      if (Date.now() - loadedAt < 3000 || this.gone) {
+        this.set(this.pos.x, this.pos.y, 1, 0);
+      } else {
+        // a new chat's baby walks in from the nearest side of the screen
+        const g = geo(), w = this.size().w + 2 * this.extra(), to = this.pos;
+        const x = to.x + w / 2 < g.W / 2 ? -w - 20 : g.W + 20;
+        this.set(x, to.y, 1, 0);
+        this.el.getBoundingClientRect();
+        const ms = Math.abs(to.x - x) / (speed() * 1.3) * 1000;
+        this.el.classList.add("walking", to.x < x ? "faceL" : "faceR");
+        this.set(to.x, to.y, 1, ms, "linear");
+        this.keepMinis();
+        await pause(ms);
+        this.el.classList.remove("walking", "faceL", "faceR");
+      }
+      while (!this.gone) {
+        try { await this.tick(); } catch (e) { await pause(1000); }
+      }
+    }
+    // the helpers that follow him around
+    setMinis(n) {
+      const box = this.minis;
+      n = Math.min(n, 4);
+      const live = () => box.querySelectorAll(".mini:not(.bye)");
+      while (live().length < n) {
+        const m = document.createElement("div");
+        m.className = "mini";
+        m.innerHTML = miniSvg();
+        const i = live().length;
+        m.baby = this;
+        m.pace = .7 + Math.random() * .6;   // each one walks at its own speed
+        m.querySelector(".m").style.animationDelay = (i * .17) + "s";
+        applyStyle(m);
+        box.appendChild(m);
+        // start beside him, where he is right now
+        const here = new DOMMatrix(getComputedStyle(this.el).transform);
+        const pw = this.pet.offsetWidth, ph = this.pet.offsetHeight;
+        m.style.width = pw * .3 + "px";
+        moveMini(m, here.e + this.pet.offsetLeft + (i % 2 ? .78 : -.08) * pw,
+                 miniY(m, here.f + this.pet.offsetTop, ph, 0), 0);
+        m.next = setTimeout(() => wander(m), 300 + i * 400);
+      }
+      while (live().length > n) {
+        const m = live()[live().length - 1];
+        m.classList.add("bye");
+        miniLeaves(m);
+      }
+    }
+    // he is off somewhere: each helper notices a moment later and follows
+    keepMinis() {
+      this.minis.querySelectorAll(".mini:not(.bye)").forEach((m) => {
+        clearTimeout(m.next);
+        m.next = setTimeout(() => wander(m), 150 + Math.random() * 900);
+      });
+    }
+    // a closed chat's baby walks off the nearest side of the screen
+    async remove() {
+      this.gone = true;
+      this.setMinis(0);
+      this.poke();
+      await pause(60);   // let his current walk stop first
+      const g = geo(), w = this.size().w + 2 * this.extra();
+      const m = new DOMMatrix(getComputedStyle(this.el).transform);
+      const x = m.e + w / 2 < g.W / 2 ? -w - 20 : g.W + 20;
+      const ms = Math.abs(x - m.e) / (speed() * 1.5) * 1000;
+      this.el.classList.remove("faceL", "faceR");
+      this.el.classList.add("walking", x < m.e ? "faceL" : "faceR");
+      this.set(x, m.f, m.a, ms, "linear");
+      await pause(ms + 100);
+      this.el.remove();
+      setTimeout(() => this.minis.remove(), 8000);
+    }
+  }
+  // where a helper is on the screen right now, even halfway through a walk
+  function miniAt(m) {
+    const t = new DOMMatrix(getComputedStyle(m).transform);
+    return { x: t.e, y: t.f };
+  }
+  // walk a helper to (x, y) in pixels at its own pace; 0 pace jumps there
+  function moveMini(m, x, y, pace) {
+    const now = miniAt(m);
+    const dist = Math.hypot(x - now.x, y - now.y);
+    const sec = pace ? Math.max(.4, dist / (speed() * .8 * pace)) : 0;
+    if (Math.abs(x - now.x) > 2) m.classList.toggle("faceL", x < now.x);
+    m.style.transition = "opacity .6s" + (sec ? ", transform " + sec + "s linear" : "");
+    m.style.transform = "translate(" + x + "px," + y + "px)";
+    return sec;
+  }
+  // a helper's feet on the same line as its parent's (feet at y 10 in both
+  // pictures), give or take a little, so it never stands on the name below
+  function miniY(m, oy, ph, jitter) {
+    return oy + ph * 13 / 15 - m.offsetHeight * 13 / 14 + jitter;
+  }
+  // walk a helper to a random spot around where its parent is going, then again later
+  function wander(m) {
+    clearTimeout(m.next);
+    if (!m.isConnected || m.classList.contains("bye")) return;
+    const b = m.baby, g = geo(), s = g.safe;
+    const pw = b.pet.offsetWidth, ph = b.pet.offsetHeight;
+    m.style.width = pw * .3 + "px";
+    const ox = b.pos.x + b.pet.offsetLeft, oy = b.pos.y + b.pet.offsetTop;
+    let x = ox + (-.55 + Math.random() * 1.35) * pw;
+    let y = miniY(m, oy, ph, (-.1 + Math.random() * .13) * ph);
+    // stay fully on the screen
+    x = Math.min(Math.max(x, s.l + 4), g.W - s.r - m.offsetWidth - 4);
+    y = Math.min(Math.max(y, s.t + 4), g.H - s.b - m.offsetHeight - 4);
+    // left far behind: hurry a little to catch up
+    const now = miniAt(m);
+    const far = Math.hypot(x - now.x, y - now.y) > 1.5 * pw;
+    const sec = moveMini(m, x, y, m.pace * (far ? 1.4 : 1));
+    m.next = setTimeout(() => wander(m), sec * 1000 + 800 + Math.random() * 3000);
+  }
+  // a finished helper walks off the nearest side of the screen
+  function miniLeaves(m) {
+    clearTimeout(m.next);
+    const now = miniAt(m), W = innerWidth, w = m.offsetWidth;
+    const to = now.x + w / 2 < W / 2 ? -w - 10 : W + 10;
+    const sec = Math.max(1, Math.abs(to - now.x) / (speed() * 1.2));
+    m.classList.toggle("faceL", to < now.x);
+    m.style.transition = "opacity .6s, transform " + sec + "s linear";
+    m.style.transform = "translate(" + to + "px," + now.y + "px)";
+    setTimeout(() => m.remove(), sec * 1000 + 100);
+  }
+  // ---------- the characters ----------
+  // Each is drawn on the same grid as the first one (see the svg viewBox):
+  // eyes centred at (5.5, 4) and (10.5, 4), head top near y 1, feet at y 10,
+  // so hats, props, the scarf and the close-up fit every one of them.
+  const R = (x, y, w, h, cls, fill, extra) =>
+    '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"' +
+    (cls ? ' class="' + cls + '"' : "") + (fill ? ' fill="' + fill + '"' : "") + (extra || "") + "/>";
+  const METAL = "#b9c4d3", HUB = "#7d8899", DARK = "#2b2e35", SCREEN = "#0f1720", PINK = "#f29bb0";
+  // the knock and the wave look for arms; a character without them gets
+  // invisible ones in the right place
+  const NO_ARMS = R(0, 4, 2, 2, "armL", null, ' opacity="0"') + R(14, 4, 2, 2, "armR", null, ' opacity="0"');
+  const ROBOT_EYES = [[4.8, 2.8, 1.4, 2.4], [9.8, 2.8, 1.4, 2.4]];
+  const KINDS = {
+    pip: {
+      name: "Pip", color: "#c3b1f5", hue: 258, robot: true, eyes: ROBOT_EYES,
+      art: '<g class="legA">' + R(2.6, 7.8, 3.2, 2.2, "", DARK, ' rx="1"') + R(3.7, 8.5, 1, .8, "", HUB) + "</g>" +
+        '<g class="legB">' + R(10.2, 7.8, 3.2, 2.2, "", DARK, ' rx="1"') + R(11.3, 8.5, 1, .8, "", HUB) + "</g>" +
+        R(4, 1, 8, 1, "body") + R(3, 2, 10, 1, "body") + R(2, 3, 12, 4.4, "body") + R(3, 7.4, 10, .6, "body") +
+        R(3.2, 2.4, 9.6, 4.6, "", SCREEN, ' rx=".5"') + R(3.8, 6.1, .8, .4, "", PINK) + R(11.4, 6.1, .8, .4, "", PINK) +
+        // the lift in front: it pops up to wave
+        '<g class="armL lift">' + R(4, 6.6, .9, 1.6, "", METAL) + R(11.1, 6.6, .9, 1.6, "", METAL) + R(3, 7.6, 10, .8, "", METAL, ' rx=".3"') + "</g>" +
+        R(14, 4, 2, 2, "armR", null, ' opacity="0"'),
+    },
+    pocket: {
+      name: "Pocket bot", color: "#86b8f0", hue: 213, robot: true, eyes: ROBOT_EYES,
+      art: R(7.6, -1.2, .8, 2.4, "", METAL) + R(7.1, -2.4, 1.8, 1.4, "bulb", null, ' rx=".3"') +
+        '<g class="legA">' + R(4.6, 7.6, 1.6, 2, "", METAL) + R(4, 9.4, 2.8, .6, "", HUB) + "</g>" +
+        '<g class="legB">' + R(9.8, 7.6, 1.6, 2, "", METAL) + R(9.2, 9.4, 2.8, .6, "", HUB) + "</g>" +
+        R(3, 1, 10, 1, "body") + R(2, 2, 12, 5.4, "body") + R(3, 7.4, 10, .8, "body") +
+        R(3.2, 2.2, 9.6, 4.8, "", SCREEN, ' rx=".4"') + NO_ARMS,
+    },
+    trundle: {
+      name: "Trundle", color: "#8ee0c0", hue: 157, robot: true, eyes: ROBOT_EYES,
+      art: R(7.4, 6.6, 1.2, 1.2, "", METAL) +
+        R(3, 7.4, 10, .6, "body") + R(2, 8, 12, 1, "body") + R(5, 8.1, 6, .6, "body2") +
+        R(5.4, 8.2, .4, .4, "", "#7be08a") + R(6.2, 8.2, .4, .4, "", "#f5ce5a") +
+        R(1, 8.8, 14, 1.5, "", DARK, ' rx=".6"') +
+        '<g class="tA" fill="' + HUB + '">' + [2, 4.5, 7, 9.5, 12].map((x) => R(x, 9.9, 1, .4)).join("") + "</g>" +
+        '<g class="tB" fill="' + HUB + '">' + [3.25, 5.75, 8.25, 10.75, 13.25].map((x) => R(x, 9.9, 1, .4)).join("") + "</g>" +
+        R(2.3, 9.1, 1.6, .8, "", HUB, ' rx=".3"') + R(12.1, 9.1, 1.6, .8, "", HUB, ' rx=".3"') +
+        R(3.5, .8, 9, .8, "body") + R(3, 1.6, 10, 4.8, "body") + R(3.5, 6.4, 9, .5, "body2") +
+        R(3.7, 1.8, 8.6, 4.4, "", SCREEN, ' rx=".4"') + NO_ARMS,
+    },
+    loaf: {
+      name: "Loaf", color: "#6fd3e0", hue: 187, eyes: [[5, 3, 1, 2], [10, 3, 1, 2]],
+      art: '<g class="tail">' + R(14, 4.6, 1, 3, "body2") + R(15, 2.4, 1, 3, "body2") + R(14.6, 1.8, 1, .8, "body2") + "</g>" +
+        R(4, 8, 2, 2, "body2 legA") + R(10, 8, 2, 2, "body2 legB") +
+        R(3, -1, 1, 1, "body") + R(3, 0, 2, 1, "body") + R(12, -1, 1, 1, "body") + R(11, 0, 2, 1, "body") +
+        R(3, 1, 10, 1, "body") + R(2, 2, 12, 6, "body") + R(3, 8, 10, .4, "body") +
+        R(3.4, .1, .8, .8, "", PINK) + R(11.8, .1, .8, .8, "", PINK) + R(7.6, 4.7, .8, .5, "", PINK) +
+        R(.4, 5, 1.8, .3, "", "#e8e4dc", ' opacity=".55"') + R(13.8, 5, 1.8, .3, "", "#e8e4dc", ' opacity=".55"') + NO_ARMS,
+    },
+  };
+  // the new ones are built from stacked pieces: an outline on each piece would
+  // draw lines across the body, so Outline leaves them as they are
+  const pieces = (art) => art.replaceAll('class="body', 'class="piece body');
+  Object.values(KINDS).forEach((k) => { k.art = pieces(k.art); });
+  const DEFAULT_KIND = "pip";
+  function kindKey() { return KINDS[settings.pet] ? settings.pet : DEFAULT_KIND; }
+  function kind(k) { return KINDS[k || settings.pet] || KINDS[DEFAULT_KIND]; }
+  function kindClass() {
+    const k = kind();
+    return "k-" + kindKey() + (k.robot ? " robot" : "") + (k.arms ? " arms" : "");
+  }
+
+  // ---------- your own character ----------
+  // The Mac sends it from ~/.agent-terrarium/character.json (see the README). The
+  // drawing is checked here: only shapes and plain attributes get through, so
+  // a file can't put a script or a link into the page.
+  const SHAPES = ["g", "rect", "path", "circle", "ellipse", "polygon"];
+  const ATTRS = ["x", "y", "width", "height", "rx", "ry", "cx", "cy", "r", "d", "points",
+                 "fill", "opacity", "class", "transform"];
+  function cleanArt(art) {
+    const doc = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + art + "</svg>", "image/svg+xml");
+    if (doc.querySelector("parsererror")) return "";
+    const esc = (v) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    const ok = (name, v) =>
+      name === "class" ? /^[\w -]*$/.test(v) :
+      name === "fill" ? /^(#[0-9a-f]{3,8}|none|currentColor|[a-z]+)$/i.test(v) :
+      name === "transform" ? /^[a-z0-9\s(),.-]*$/i.test(v) :
+      name === "d" || name === "points" ? /^[a-z0-9\s,.-]*$/i.test(v) :
+      /^-?[0-9.]+$/.test(v);
+    const walk = (el) => {
+      let out = "";
+      for (const c of el.children) {
+        const tag = c.localName;
+        if (!SHAPES.includes(tag)) continue;
+        let a = "";
+        for (const at of c.attributes) if (ATTRS.includes(at.name) && ok(at.name, at.value)) a += " " + at.name + '="' + esc(at.value) + '"';
+        out += "<" + tag + a + ">" + walk(c) + "</" + tag + ">";
+      }
+      return out;
+    };
+    return walk(doc.documentElement);
+  }
+  function hueOf(hex) {
+    const m = /^#([0-9a-f]{6})$/i.exec(hex || "");
+    if (!m) return 0;
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+    if (!d) return 0;
+    const h = max === r ? (g - b) / d : max === g ? 2 + (b - r) / d : 4 + (r - g) / d;
+    return Math.round((h * 60 + 360) % 360);
+  }
+  let customText = null;
+  function setCustom(c) {
+    const text = c ? JSON.stringify(c) : "";
+    if (text === customText) return false;
+    customText = text;
+    try { if (text) localStorage.setItem("terrarium-character", text); else localStorage.removeItem("terrarium-character"); } catch (e) {}
+    const art = c && cleanArt(c.art);
+    if (art) {
+      const color = /^#[0-9a-f]{6}$/i.test(c.color || "") ? c.color : "#e8c468";
+      KINDS.custom = {
+        name: c.name, color, hue: hueOf(color), robot: !!c.robot, arms: !!c.arms || art.includes("armL"), solid: !!c.solid,
+        eyes: c.eyes || [[5, 3, 1, 2], [10, 3, 1, 2]],
+        art: (c.solid ? art : pieces(art)) +
+          (art.includes("armL") ? "" : NO_ARMS),
+      };
+    } else delete KINDS.custom;
+    const btn = document.querySelector('.pick[data-v="custom"]');
+    if (btn) {
+      btn.hidden = !KINDS.custom;
+      if (KINDS.custom) { btn.querySelector("span").textContent = KINDS.custom.name; drawPick(btn.querySelector("svg")); }
+    }
+    return true;
+  }
+  // put the chosen character into a baby (or the clock's pusher)
+  function setArt(root) {
+    const k = kind();
+    root.querySelector(".art").innerHTML = k.art;
+    ["L", "R"].forEach((side, i) => {
+      const [x, y, w, h] = k.eyes[i];
+      const e = root.querySelector(".eye" + side + " .eye"), sh = root.querySelector(".eye" + side + " .shine");
+      e.setAttribute("x", x); e.setAttribute("y", y); e.setAttribute("width", w); e.setAttribute("height", h);
+      if (k.robot) e.setAttribute("rx", ".35"); else e.removeAttribute("rx");
+      sh.setAttribute("x", x + .15); sh.setAttribute("y", y + .2);
+    });
+  }
+  // a small one: helpers and the chat list
+  function eyeRects(k) {
+    return k.eyes.map(([x, y, w, h]) => R(x, y, w, h, "eye", null,
+      ' style="fill:' + (k.robot ? "#8ff0ff" : "#000") + '"' + (k.robot ? ' rx=".35"' : ""))).join("");
+  }
+  function miniSvg() {
+    const k = kind();
+    return '<svg viewBox="-1 -3 18 14"><g class="m">' + k.art + eyeRects(k) + "</g></svg>";
+  }
+  // the pictures on the Character buttons
+  function drawPick(svg) {
+    const k = KINDS[svg.dataset.kind];
+    if (!k) return;
+    svg.setAttribute("viewBox", "-1 -3 18 14");
+    svg.style.setProperty("--c", k.color);
+    svg.classList.toggle("robot", !!k.robot);
+    svg.innerHTML = '<g class="baby">' + k.art + eyeRects(k) + "</g>";
+  }
+  document.querySelectorAll(".pick svg[data-kind]").forEach(drawPick);
+  // the last character the Mac sent, so it shows before the Mac answers
+  try { const t = localStorage.getItem("terrarium-character"); if (t) setCustom(JSON.parse(t)); } catch (e) {}
+  document.documentElement.style.setProperty("--accent", kind().color);
+  // a new character chosen: redraw every baby and helper now
+  function applyKind() {
+    // buttons, the session line and the like take the character's colour
+    document.documentElement.style.setProperty("--accent", kind().color);
+    babies.forEach((b) => {
+      setArt(b.pet);
+      applyStyle(b.el);
+      b.setColor();
+      b.minis.querySelectorAll(".mini").forEach((m) => {
+        const delay = m.querySelector(".m").style.animationDelay;
+        m.innerHTML = miniSvg();
+        m.querySelector(".m").style.animationDelay = delay;
+        applyStyle(m);
+      });
+    });
+  }
+
+  function applyStyle(root) {
+    // soft corners need an attribute, not CSS, to work everywhere
+    // only a character drawn as one block gets them; the others are built
+    // from stacked pieces, which rounded corners would split apart
+    const round = settings.style === "soft" && !!kind().solid;
+    root.querySelectorAll(".body").forEach((r) => {
+      if (round) r.setAttribute("rx", ".45"); else r.removeAttribute("rx");
+    });
+  }
+
+  // One baby per open chat; with none, the main baby sleeps.
+  // a baby only for a chat that is doing something: working, waiting for you,
+  // just finished, or idle for under 5 minutes. The chats page lists them all.
+  const IDLE_SHOWN = 5 * 60;
+  function onScreen(chat) {
+    if (chat.mood === "sleep") return false;
+    if (chat.mood === "idle") return !!chat.last && Date.now() / 1000 - chat.last < IDLE_SHOWN;
+    return true;
+  }
+
+  // fitK shrinks them further when the screen is too small for them all
+  // (moved tells whether they have had a go at moving apart since the last size change)
+  let stageK = null, fitK = 1, moved = false, settleTimer = null;
+  function setStageK(k) {
+    stageK = k;
+    stage.style.setProperty("--k", k * fitK);
+    moved = false;
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settle, 1700);   // after the size change has finished
+  }
+  // every baby checks he isn't standing on another one's caption, or off the edge.
+  // If one still covers someone after they have moved apart, and has nowhere
+  // better to go, they all get a little smaller.
+  function settle() {
+    if (closeBusy || page !== "home") return;
+    const here = babies.filter((b) => !b.gone);
+    const still = here.filter((b) => !b.held && !b.el.classList.contains("walking"));
+    if (moved && fitK > .65 && still.length > 1 && still.length === here.length &&
+        still.some((b) => b.crowd(b.pos, 0).over > 150 && b.crowd(b.spot(), 0).over > 150)) {
+      fitK = Math.max(.65, fitK * .82);
+      setStageK(stageK);
+      return;
+    }
+    still.forEach((b) => { b.resettle = true; b.poke(); });
+    if (!moved) {
+      // look again once they have walked
+      moved = true;
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settle, 6000);
+    }
+  }
+  setInterval(settle, 15000);   // captions grow ("working 9m" becomes "working 10m")
+  function updateBabies(chats) {
+    const shown = chats ? chats.filter(onScreen) : [];
+    const list = shown.length ? shown : [null];
+    while (babies.length < list.length) {
+      const b = new Baby(babies.length === 0);
+      babies.push(b);
+      b.life();
+    }
+    // a chat that went quiet: its own baby walks off, the others stay as they are
+    const keep = new Set(list.map((chat) => chat && chat.c));
+    for (let i = babies.length - 1; i > 0 && babies.length > list.length; i--) {
+      if (!keep.has(babies[i].c)) babies.splice(i, 1)[0].remove();
+    }
+    while (babies.length > list.length) babies.pop().remove();
+    const k = [1, 1, .78, .66, .58, .52, .48][list.length] || .48;
+    if (k !== stageK) { fitK = 1; setStageK(k); }
+    const many = list.length > 1;
+    // each chat keeps the baby it already had; new chats take the free ones
+    const pairs = babies.map((b) => list.find((chat) => chat && b.chat && chat.c === b.chat.c));
+    const free = list.filter((chat) => !pairs.includes(chat));
+    pairs.forEach((chat, i) => { if (chat === undefined) pairs[i] = free.shift(); });
+    pairs.forEach((chat, i) => {
+      const b = babies[i];
+      const c = chat ? chat.c : 0;
+      if (b.c !== c) { b.c = c; b.setColor(); }
+      b.chat = chat;
+      const mood = chat ? chat.mood : (lostMac() || !data ? "sleep" : data.mood === "idle" ? "idle" : "sleep");
+      if (mood !== b.mood) {
+        if (mood === "needs") knockSound();
+        if (mood === "done") boop();
+        b.mood = mood;
+        b.poke();
+      }
+      const cls = "pet " + kindClass() + " " + looksFor(b, chat);
+      if (b.pet.className !== cls) b.pet.className = cls;
+      b.el.querySelector(".bubble").textContent = mood === "done" ? "✓" : mood === "failed" ? "?" : "!";
+      const cap = captionFor(b, chat, many);
+      const capEl = b.el.querySelector(".caption");
+      capEl.textContent = "";
+      if (cap.project) {
+        const p = document.createElement("b");
+        p.textContent = cap.project;
+        capEl.appendChild(p);
+        capEl.appendChild(document.createTextNode(" · "));
+      }
+      capEl.appendChild(document.createTextNode(cap.text));
+      b.setMinis(settings.helpers === "on" && chat && chat.mood === "working" ? chat.agents || 0 : 0);
+    });
+  }
+
+  // ---------- the break knock ----------
+  let knocking = null;
+  let breakAcked = false;
+  let lastAck = 0;
+  let snoozeUntil = 0;
+  try { lastAck = Number(localStorage.getItem("terrarium-break")) || 0; } catch (e) {}
+  const BREAK_AFTER = 50 * 60000;
+  function breakDue() {
+    if (settings.knock !== "on" || !data || lostMac() || !data.active || closeBusy) return false;
+    if (isNight() || page !== "home" || Date.now() < snoozeUntil) return false;
+    const now = Date.now();
+    const start = data.active.start * 1000, last = data.active.last * 1000;
+    if (now - last > 5 * 60000) return false;                 // not at the desk right now
+    return now - Math.max(start, lastAck) > BREAK_AFTER;      // 50 minutes since a break
+  }
+  function ring(x, y, size) {
+    const r = document.createElement("div");
+    r.className = "ring";
+    r.style.left = x - size / 2 + "px";
+    r.style.top = y - size / 2 + "px";
+    r.style.width = r.style.height = size + "px";
+    document.body.appendChild(r);
+    setTimeout(() => r.remove(), 800);
+  }
+
+  // ---------- the sky: stars at night, the weather, confetti ----------
+  const sky = document.getElementById("sky");
+  const ctx = sky.getContext("2d");
+  let stars = [], drops = [], clouds = [], confetti = [], flash = 0, nextFlash = 0, shooting = null;
+  function sizeSky() {
+    const r = Math.min(devicePixelRatio || 1, 2);
+    sky.width = innerWidth * r;
+    sky.height = innerHeight * r;
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+    stars = [];
+    for (let i = 0; i < 80; i++) stars.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+      r: Math.random() * 1.1 + .3, p: Math.random() * 6.28 });
+  }
+  function cheer() {
+    cheerSound();
+    babies.forEach((b) => { b.el.classList.add("r-jump"); setTimeout(() => b.el.classList.remove("r-jump"), 1300); });
+    const colors = [kind().color, "#6fbf73", "#7fb6e8", "#f2c14e", "#c98fd9"];
+    for (let i = 0; i < 90; i++) confetti.push({ x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * .5,
+      vx: (Math.random() - .5) * 40, vy: 80 + Math.random() * 120, a: Math.random() * 6, c: colors[i % colors.length] });
+  }
+  // A small pixel moon in tonight's real phase. It crosses the top of the
+  // screen from right to left between 23:00 and 07:00.
+  function moonPhase() {
+    const days = (Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000;
+    return (days % 29.530588) / 29.530588;   // 0 new, .5 full
+  }
+  let moonAt = null;
+  function drawMoon(W, H) {
+    const d = new Date();
+    const hours = (d.getHours() + 1) % 24 + d.getMinutes() / 60;   // 23:00 is 0
+    const along = Math.min(1, hours / 8);
+    const R = Math.max(7, Math.min(W, H) * .03);
+    // it stays over the babies' half, away from the usage text, and glides
+    // over when the halves swap
+    const z = half(geo(), side);
+    const tx = z.x1 - R * 2 - (z.x1 - z.x0 - R * 4) * along;
+    const ty = z.y0 + R * 1.5 + R * Math.sin(Math.PI * along);
+    if (!moonAt) moonAt = { x: tx, y: ty };
+    moonAt.x += (tx - moonAt.x) * .02;
+    moonAt.y += (ty - moonAt.y) * .02;
+    const mx = moonAt.x, my = moonAt.y;
+    const p = moonPhase();
+    // the lit side is a half disc; the shadow line is half an ellipse that
+    // is flat at half moon and round at new and full moon
+    const k = Math.cos(2 * Math.PI * p);
+    const right = p < .5;              // a growing moon is lit on the right
+    const a = right ? -Math.PI / 2 : Math.PI / 2;
+    ctx.save();
+    ctx.fillStyle = "rgba(240,232,200,.07)";
+    ctx.beginPath();
+    ctx.arc(mx, my, R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(mx, my, R, a, a + Math.PI);
+    ctx.ellipse(mx, my, Math.max(.01, R * Math.abs(k)), R, 0, a + Math.PI, a, k > 0);
+    ctx.shadowColor = "rgba(240,232,200,.5)";
+    ctx.shadowBlur = R * .7;
+    ctx.fillStyle = "rgba(240,232,200,.92)";
+    ctx.fill();
+    ctx.restore();
+  }
+  let lastFrame = 0;
+  let skyBlank = false;
+  function drawSky(t) {
+    requestAnimationFrame(drawSky);
+    if (t - lastFrame < 40) return;      // about 25 frames a second is plenty
+    const dt = Math.min(.1, (t - lastFrame) / 1000);
+    lastFrame = t;
+    const W = innerWidth, H = innerHeight;
+    const onHome = page === "home";
+    const night = isNight() && onHome;
+    const wx = settings.weather === "on" && onHome ? weatherNow() : null;
+    const kind = wx && wx.kind;
+    const busy = night || confetti.length || (kind && kind !== "clear");
+    if (!busy) {                          // nothing to draw: leave the canvas alone
+      if (!skyBlank) { ctx.clearRect(0, 0, W, H); skyBlank = true; }
+      return;
+    }
+    skyBlank = false;
+    ctx.clearRect(0, 0, W, H);
+
+    if (night) {
+      // stars drift slowly to the left, so none stays on one spot
+      for (const s of stars) {
+        s.x -= 3 * dt;
+        if (s.x < 0) { s.x = W; s.y = Math.random() * H; }
+        const a = (.35 + .3 * Math.sin(t / 900 + s.p));
+        ctx.fillStyle = "rgba(232,228,220," + a + ")";
+        ctx.fillRect(s.x, s.y, s.r, s.r);
+      }
+      if (!shooting && Math.random() < dt / 40) shooting = { x: Math.random() * W, y: Math.random() * H * .4, l: 0 };
+      if (shooting) {
+        shooting.l += dt;
+        const x = shooting.x + shooting.l * 400, y = shooting.y + shooting.l * 160;
+        ctx.strokeStyle = "rgba(232,228,220," + (.5 * (1 - shooting.l)) + ")";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 50, y - 20); ctx.stroke();
+        if (shooting.l > 1) shooting = null;
+      }
+      drawMoon(W, H);
+    }
+
+    const want = kind === "rain" || kind === "storm" ? 70 : kind === "drizzle" ? 25 : kind === "snow" ? 55 : 0;
+    while (drops.length < want) drops.push({ x: Math.random() * W, y: Math.random() * H, s: .6 + Math.random() * .6, p: Math.random() * 6 });
+    if (drops.length > want) drops.length = want;
+    if (kind === "snow") {
+      ctx.fillStyle = "rgba(235,235,245," + .55 + ")";
+      for (const d of drops) {
+        d.y += 30 * d.s * dt; d.x += Math.sin(t / 1200 + d.p) * 12 * dt;
+        if (d.y > H) { d.y = -4; d.x = Math.random() * W; }
+        ctx.fillRect(d.x, d.y, 2.4 * d.s + 1, 2.4 * d.s + 1);
+      }
+    } else if (want) {
+      ctx.strokeStyle = "rgba(140,170,210," + .35 + ")";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (const d of drops) {
+        d.y += 420 * d.s * dt; d.x -= 60 * d.s * dt;
+        if (d.y > H) { d.y = -10; d.x = Math.random() * (W + 60); }
+        ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + 3, d.y - 14 * d.s);
+      }
+      ctx.stroke();
+    }
+    if (kind === "storm") {
+      if (t > nextFlash) { flash = .14; nextFlash = t + 15000 + Math.random() * 25000; }
+      if (flash > 0) { ctx.fillStyle = "rgba(220,225,255," + flash + ")"; ctx.fillRect(0, 0, W, H); flash -= dt * .5; }
+    }
+    if (kind === "cloudy" || kind === "fog" || kind === "storm") {
+      if (!clouds.length) for (let i = 0; i < 3; i++) clouds.push({ x: Math.random() * W, y: H * (.05 + Math.random() * .3), w: W * (.25 + Math.random() * .2) });
+      ctx.fillStyle = kind === "fog" ? "rgba(150,150,160," + .08 + ")" : "rgba(120,120,135," + .12 + ")";
+      for (const c of clouds) {
+        c.x += 6 * dt;
+        if (c.x - c.w > W) c.x = -c.w;
+        const y = kind === "fog" ? c.y + H * .4 : c.y;
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.ellipse(c.x + (i - 1.5) * c.w * .22, y + (i % 2) * c.w * .05, c.w * .2, c.w * (kind === "fog" ? .06 : .12), 0, 0, 6.29);
+          ctx.fill();
+        }
+      }
+    } else clouds = [];
+
+    if (confetti.length) {
+      for (const p of confetti) {
+        p.x += p.vx * dt; p.y += p.vy * dt; p.a += dt * 5;
+        ctx.fillStyle = p.c;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillRect(-4, -2, 8, 4); ctx.restore();
+      }
+      confetti = confetti.filter((p) => p.y < H + 20);
+    }
+  }
+
+  // ---------- pages ----------
+  const PAGES = ["home", "chats", "history", "looks"];
+  let page = "home";
+  let lastTouch = Date.now();
+  let dotsTimer = null;
+  let underTimer = null;
+  function showPage(p) {
+    if (p === page) return;
+    const from = page;
+    page = p;
+    clearTimeout(underTimer);
+    clearTimeout(clockTimer);
+    stopPush();
+    if (p === "clock") {
+      clockBack = from;
+      clockTimer = setTimeout(pushClock, 10000);
+    }
+    document.querySelectorAll(".page").forEach((s) => {
+      s.classList.toggle("on", s.id === "p-" + p);
+      s.classList.toggle("under", from !== "home" && p !== "home" && s.id === "p-" + from);
+    });
+    underTimer = setTimeout(() => {
+      document.querySelectorAll(".page.under").forEach((s) => s.classList.remove("under"));
+    }, 400);
+    if (p === "looks") drawLooks();
+    render();
+    if (p !== "home") {
+      const sec = document.getElementById("p-" + p);
+      sec.scrollTop = 0;
+      placeWrap(sec, 0);
+    }
+    const dots = document.getElementById("dots");
+    const i = PAGES.indexOf(p);
+    dots.querySelectorAll("i").forEach((d, j) => d.classList.toggle("on", j === i));
+    dots.classList.toggle("on", i >= 0);
+    clearTimeout(dotsTimer);
+    dotsTimer = setTimeout(() => dots.classList.remove("on"), 2500);
+    if (from === "home" || p === "home") babies.forEach((b) => b.poke());
+  }
+  // ---------- after 10 seconds the baby pushes the clock away ----------
+  let clockTimer = null, clockBack = "home", pushing = null;
+  function stopPush() {
+    if (!pushing) return;
+    pushing.remove();
+    pushing = null;
+  }
+  async function pushClock() {
+    if (page !== "clock" || !babies[0]) return;
+    if (closeBusy) { clockTimer = setTimeout(pushClock, 3000); return; }
+    const section = document.getElementById("p-clock");
+    const wrap = section.querySelector(".wrap");
+    const g = geo();
+    // a copy of the main baby, walking in from the left
+    const b = document.createElement("div");
+    b.className = "walker pusher walking faceR";
+    b.style.setProperty("--k", .6);  // small next to the big clock
+    const pet = babies[0].pet.cloneNode(true);
+    pet.querySelectorAll(".bubble, .heart, .minis, .caption").forEach((x) => x.remove());
+    b.appendChild(pet);
+    b.style.setProperty("--c", babies[0].el.style.getPropertyValue("--c"));
+    section.appendChild(b);
+    pushing = b;
+    const me = b;
+    const bw = b.offsetWidth, bh = b.offsetHeight;
+    const r = wrap.getBoundingClientRect();
+    // he stands on the clock's baseline
+    const base = document.getElementById("time").getBoundingClientRect().bottom;
+    const y = Math.min(g.H - bh, Math.max(0, base - bh));
+    const stopX = r.left - bw * .8;
+    const put = (x, ms, ease) => {
+      b.style.transition = ms ? "transform " + ms + "ms " + ease : "none";
+      b.style.transform = "translate(" + x + "px," + y + "px)";
+    };
+    put(-bw, 0);
+    b.offsetWidth;  // start from off screen
+    const walkMs = Math.max(800, (stopX + bw) / (g.W * .25) * 1000);
+    put(stopX, walkMs, "linear");
+    await pause(walkMs);
+    if (pushing !== me) return;
+    // a little bump, then he leans in and shoves everything off the right edge
+    b.classList.remove("walking");
+    await pause(350);
+    if (pushing !== me) return;
+    b.classList.add("walking");
+    // the clock slides right off the screen; he stops just short of the edge
+    const dx = g.W - r.left + 40;
+    const m = new DOMMatrix(getComputedStyle(wrap).transform);
+    wrap.style.transition = "transform 1600ms ease-in";
+    wrap.style.transform = "translate(" + (m.e + dx) + "px," + m.f + "px)";
+    const endX = Math.max(stopX, g.W - bw - g.m);
+    put(endX, 1600, "ease-out");
+    await pause(1650);
+    if (pushing !== me) return;
+    const back = clockBack === "clock" ? "home" : clockBack;
+    if (back !== "home") { showPage(back); return; }
+    comeHome(endX, y);
+  }
+  // The copy hands over to the real baby, standing on the same spot. He walks
+  // back to his place, the others walk in from the edges, and the text fades in.
+  function comeHome(x, y) {
+    const g = geo();
+    panel.style.transition = "none";   // hidden at once, it fades in later
+    panel.style.opacity = 0;
+    babies.forEach((b, i) => {
+      if (i === 0) {
+        b.pos = { x: x, y: y };
+        b.set(x, y, .6, 0);
+      } else {
+        const w = b.size().w;
+        b.pos = { x: Math.random() < .5 ? -w : g.W, y: b.pos.y };
+        b.set(b.pos.x, b.pos.y, 1, 0);
+      }
+      b.comeBack = true;
+      b.returning = true;
+    });
+    showPage("home");      // the clock page vanishes, the stage looks the same
+    stopPush();
+    // the text comes back once everyone is home (or after 8 seconds anyway)
+    const started = Date.now();
+    const wait = setInterval(() => {
+      const walking = babies.some((b) => b.returning);
+      if (walking && page === "home" && Date.now() - started < 8000) return;
+      clearInterval(wait);
+      panel.style.transition = "opacity 1.5s";
+      panel.style.opacity = "";
+    }, 200);
+  }
+
+  // a page's text drifts too, inside the safe area
+  function placeWrap(section, ms) {
+    const wrap = section.querySelector(".wrap");
+    const g = geo(), s = g.safe;
+    const zone = { x0: s.l, x1: g.W - s.r, y0: s.t, y1: g.H - s.b - 24 };
+    wrap.style.maxWidth = zone.x1 - zone.x0 - 2 * g.m + "px";
+    const p = spotIn(zone, wrap.offsetWidth, wrap.offsetHeight, g.m, 0);
+    // too tall for the screen (settings on a phone): it scrolls instead of drifting up and down
+    const tall = wrap.offsetHeight > zone.y1 - zone.y0 - 2 * g.m;
+    section.classList.toggle("tall", tall);
+    if (tall) p.y = zone.y0 + g.m;
+    wrap.style.transition = ms ? "transform " + ms + "ms ease-in-out" : "none";
+    wrap.style.transform = "translate(" + p.x + "px," + p.y + "px)";
+  }
+  setInterval(() => {
+    if (page !== "home" && !pushing) placeWrap(document.getElementById("p-" + page), DRIFT_MS);
+  }, DRIFT_EVERY);
+  setInterval(() => {
+    // back home after a minute and a half without a touch (the clock stays)
+    if (page !== "home" && page !== "clock" && Date.now() - lastTouch > 90000) showPage("home");
+    if (page === "clock") drawClock();
+  }, 5000);
+
+  function babyIcon(color) {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const html = miniSvg();
+    s.setAttribute("viewBox", html.match(/viewBox="([^"]+)"/)[1]);
+    s.innerHTML = html.replace(/^<svg[^>]*>|<\/svg>$/g, "");
+    s.style.setProperty("--c", color);
+    applyStyle(s);
+    return s;
+  }
+  function drawChats() {
+    const list = document.getElementById("chatlist");
+    list.textContent = "";
+    const chats = (data && !lostMac() && data.chats) || [];
+    if (!chats.length) {
+      const d = document.createElement("div");
+      d.className = "small";
+      d.textContent = lostMac() ? "The Mac is asleep or offline." : "No chats open.";
+      list.appendChild(d);
+    }
+    chats.forEach((chat, i) => {
+      const row = document.createElement("div");
+      row.className = "chat " + chat.mood;
+      row.appendChild(babyIcon(colorFor(chat.c, i === 0)));
+      const box = document.createElement("div");
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = chat.title || chat.project || "a chat";
+      const what = document.createElement("div");
+      what.className = "what";
+      let text = captions[chat.mood] || chat.mood;
+      if (chat.since && (chat.mood === "working" || chat.mood === "needs")) text += " for " + fmtMinutes(Date.now() / 1000 - chat.since);
+      const tools = { bash: "running commands", read: "reading", edit: "writing", web: "on the web" };
+      if (chat.mood === "working" && tools[chat.tool]) text += " · " + tools[chat.tool];
+      if (chat.agents) text += " · " + chat.agents + (chat.agents > 1 ? " helpers" : " helper");
+      what.textContent = text;
+      box.appendChild(name);
+      box.appendChild(what);
+      row.appendChild(box);
+      list.appendChild(row);
+    });
+    const sum = document.getElementById("chatsum");
+    sum.textContent = "";
+    if (data && data.week) {
+      const d = data.week[6];
+      sum.textContent = "Today: " + d[1] + " prompts · " + d[2] + " tool uses · " + d[3] + " tasks done";
+    }
+  }
+
+  function svgEl(tag, attrs, text) {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function dayName(label) {
+    const now = new Date();
+    const [m, d] = label.split("-").map(Number);
+    const y = m > now.getMonth() + 1 ? now.getFullYear() - 1 : now.getFullYear();
+    return new Date(y, m - 1, d).toLocaleDateString([], { weekday: "short" });
+  }
+  function drawHistory() {
+    const chart = document.getElementById("chart");
+    chart.textContent = "";
+    const now = Date.now() / 1000, from = now - 7 * 86400;
+    const X = (t) => 64 + (t - from) / (7 * 86400) * 630;
+    const Y = (p) => 200 - p * 1.8;
+    [0, 50, 100].forEach((p) => {
+      chart.appendChild(svgEl("line", { x1: 64, x2: 694, y1: Y(p), y2: Y(p), stroke: "#2a2926" }));
+      chart.appendChild(svgEl("text", { x: 0, y: Y(p) + 7 }, p + "%"));
+    });
+    // a line per window, broken where the Mac heard nothing for a while
+    const hist = (data && data.history) || [];
+    [[1, kind().color], [2, "#7fb6e8"]].forEach(([i, color]) => {
+      let pts = [], last = 0;
+      const flush = () => {
+        if (pts.length > 1) chart.appendChild(svgEl("polyline", { points: pts.join(" "), fill: "none", stroke: color, "stroke-width": 2.5, "stroke-linejoin": "round" }));
+        else if (pts.length === 1) { const [x, y] = pts[0].split(","); chart.appendChild(svgEl("circle", { cx: x, cy: y, r: 2.5, fill: color })); }
+        pts = [];
+      };
+      for (const h of hist) {
+        if (h[0] < from || h[i] == null) continue;
+        if (h[0] - last > 3600) flush();
+        pts.push(X(h[0]).toFixed(1) + "," + Y(Math.min(100, h[i])).toFixed(1));
+        last = h[0];
+      }
+      flush();
+    });
+    if (!hist.length) chart.appendChild(svgEl("text", { x: 260, y: 110 }, "no usage saved yet"));
+
+    const bars = document.getElementById("bars");
+    bars.textContent = "";
+    const week = (data && data.week) || [];
+    const top = Math.max(1, ...week.map((d) => d[1]));
+    week.forEach((d, i) => {
+      const x = 20 + i * 97, h = d[1] / top * 60;
+      bars.appendChild(svgEl("rect", { x, y: 85 - h, width: 64, height: Math.max(h, 1), rx: 4, fill: i === 6 ? kind().color : "#3a3833" }));
+      bars.appendChild(svgEl("text", { x: x + 32, y: 78 - h, "text-anchor": "middle" }, d[1] ? String(d[1]) : ""));
+      bars.appendChild(svgEl("text", { x: x + 32, y: 115, "text-anchor": "middle" }, dayName(d[0])));
+    });
+    const st = data && data.streak;
+    document.getElementById("streak").textContent = "Prompts per day. " +
+      (st > 1 ? st + " days in a row with Claude." : st === 1 ? "Used today." : "");
+  }
+
+  function drawLooks() {
+    document.querySelectorAll(".opt").forEach((opt) => {
+      const v = opt.dataset.key === "pet" ? kindKey() : settings[opt.dataset.key];
+      opt.querySelectorAll("button[data-v]").forEach((b) => b.classList.toggle("on", v === b.dataset.v));
+      opt.querySelectorAll("button[data-g]").forEach((b) => b.classList.toggle("on", gaugeOn(b.dataset.g)));
+    });
+  }
+  document.querySelectorAll(".opt button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const opt = btn.closest(".opt");
+      if (btn.hasAttribute("data-test")) { unlockSound(); boop(true); setTimeout(() => knockSound(true), 500); return; }
+      if (btn.dataset.g) {
+        // each gauge switches on and off by itself
+        const g = btn.dataset.g;
+        const list = settings.gauges.split(" ").filter((x) => x && x !== g);
+        if (!gaugeOn(g)) list.push(g);
+        settings.gauges = list.join(" ");
+      } else settings[opt.dataset.key] = btn.dataset.v;
+      saveSettings();
+      drawLooks();
+      if (opt.dataset.key === "pet") applyKind();
+      babies.forEach((b) => applyStyle(b.el));
+      render();
+    });
+  });
+
+  function drawTop() {
+    const el = document.getElementById("top");
+    if (settings.top !== "on") { el.textContent = ""; return; }
+    const parts = [new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })];
+    const wx = weatherNow();
+    if (wx) parts.push((wx.place ? wx.place + " " : "") + wx.temp + "° " + WEATHER[wx.kind]);
+    el.textContent = parts.join(" · ");
+  }
+  setInterval(drawTop, 10000);
+  // it drifts a little against burn-in, like the rest of the text
+  setInterval(() => {
+    const el = document.getElementById("top");
+    el.style.transition = "transform " + DRIFT_MS + "ms ease-in-out, opacity 1s";
+    el.style.transform = "translate(calc(-50% + " + Math.round((Math.random() - .5) * 60) + "px), " + Math.round(Math.random() * 12) + "px)";
+  }, DRIFT_EVERY);
+
+  function drawClock() {
+    const d = new Date();
+    document.getElementById("time").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    document.getElementById("date").textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+    const wx = weatherNow();
+    document.getElementById("wx").textContent = wx ? (wx.place ? wx.place + " " : "") + wx.temp + "° · " + WEATHER[wx.kind] : "";
+  }
+
+  // ---------- touches: tap, double-tap, long-press, drag, swipe ----------
+  let touch = null;
+  let pendingTap = null;
+  function babyAt(target) {
+    const w = target.closest && target.closest(".walker");
+    return w && w.baby;
+  }
+  document.addEventListener("pointerdown", (e) => {
+    lastTouch = Date.now();
+    if (e.target.closest("button")) return;
+    const b = page === "home" ? babyAt(e.target) : null;
+    touch = { x: e.clientX, y: e.clientY, t: Date.now(), baby: b, moved: false, drag: false, pet: false, timer: null };
+    if (b && !b.el.classList.contains("close")) {
+      touch.timer = setTimeout(() => startPet(b), 550);
+    }
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!touch) return;
+    const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+    if (!touch.moved && Math.hypot(dx, dy) > 12) {
+      touch.moved = true;
+      clearTimeout(touch.timer);
+      const b = touch.baby;
+      if (b && !touch.pet && !b.el.classList.contains("close")) {
+        // pick him up
+        touch.drag = true;
+        b.held = true;
+        b.poke();
+        b.el.classList.remove("walking", "faceL", "faceR");
+        b.el.classList.add("held");
+        const m = new DOMMatrix(getComputedStyle(b.el).transform);
+        touch.ox = touch.x - m.e;
+        touch.oy = touch.y - m.f;
+      }
+    }
+    if (touch.drag) {
+      const b = touch.baby;
+      b.pos = { x: e.clientX - touch.ox, y: e.clientY - touch.oy };
+      b.set(b.pos.x, b.pos.y, 1, 0);
+    }
+  });
+  function endTouch(e, cancelled) {
+    if (!touch) return;
+    const t = touch;
+    touch = null;
+    clearTimeout(t.timer);
+    if (t.drag) {
+      const b = t.baby;
+      b.held = false;
+      b.el.classList.remove("held");
+      b.el.classList.add("plop");
+      setTimeout(() => b.el.classList.remove("plop"), 500);
+      b.poke();
+      return;
+    }
+    if (t.pet) { stopPet(t.baby); return; }
+    if (cancelled) return;
+    const dx = e.clientX - t.x, dy = e.clientY - t.y;
+    if (!t.moved) { tapAt(t.baby); return; }
+    if (Date.now() - t.t > 900) return;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      // left and right move between pages
+      if (page === "clock") return;
+      const i = PAGES.indexOf(page);
+      const j = Math.max(0, Math.min(PAGES.length - 1, i + (dx < 0 ? 1 : -1)));
+      showPage(PAGES[j]);
+    } else if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.3) {
+      if (dy < 0) showPage("clock");
+      else if (page !== "home") showPage("home");
+    }
+  }
+  document.addEventListener("pointerup", (e) => endTouch(e, false));
+  document.addEventListener("pointercancel", (e) => endTouch(e, true));
+  // sound can only start inside a real tap
+  document.addEventListener("click", () => { unlockSound(); keepAwake(); });
+
+  function tapAt(b) {
+    if (knocking) { breakAcked = true; return; }      // a tap says "I'm taking a break"
+    if (!b) return;
+    if (b.el.classList.contains("close")) return;
+    if (pendingTap && pendingTap.b === b && Date.now() - pendingTap.t < 320) {
+      clearTimeout(pendingTap.timer);
+      pendingTap = null;
+      b.tapped = "close";            // double-tap: the close-up
+      b.poke();
+      return;
+    }
+    if (pendingTap) clearTimeout(pendingTap.timer);
+    pendingTap = { b, t: Date.now(), timer: setTimeout(() => {
+      pendingTap = null;
+      b.tapped = "react";
+      b.poke();
+    }, 320) };
+  }
+
+  function startPet(b) {
+    if (!touch || touch.moved) return;
+    touch.pet = true;
+    b.petting = true;
+    b.poke();
+    b.el.classList.remove("walking", "faceL", "faceR");
+    b.el.classList.add("petting");
+    const pet = b.pet;
+    b.hearts = setInterval(() => {
+      const h = document.createElement("div");
+      h.className = "hp";
+      h.textContent = "♥";
+      h.style.left = 20 + Math.random() * 60 + "%";
+      h.style.top = 5 + Math.random() * 20 + "%";
+      pet.appendChild(h);
+      setTimeout(() => h.remove(), 1400);
+    }, 380);
+    b.dozeTimer = setTimeout(() => b.el.classList.add("dozing"), 2600);
+  }
+  function stopPet(b) {
+    clearInterval(b.hearts);
+    clearTimeout(b.dozeTimer);
+    b.petting = false;
+    b.el.classList.remove("petting", "dozing");
+    b.poke();
+  }
+
+  // ---------- start ----------
+  function onResize() {
+    sizeSky();
+    babies.forEach((b) => {
+      if (b.el.classList.contains("close")) return;
+      b.pos = b.spot();
+      b.set(b.pos.x, b.pos.y, 1, 0);
+    });
+    placePanel(0);
+    if (page !== "home") placeWrap(document.getElementById("p-" + page), 0);
+    // a new screen shape: start from the full size and shrink again if needed
+    if (stageK !== null && fitK !== 1) { fitK = 1; setStageK(stageK); }
+  }
+  addEventListener("resize", onResize);
+  // the panel drifts on its own between swaps
+  setInterval(() => { if (Date.now() - lastSwap > DRIFT_EVERY && !closeBusy) placePanel(DRIFT_MS); }, DRIFT_EVERY);
+  // the halves swap: the text fades out, the babies walk over, and it comes back
+  setInterval(async () => {
+    if (Date.now() - lastSwap < SWAP_EVERY || closeBusy) return;
+    lastSwap = Date.now();
+    panel.style.opacity = 0;
+    await pause(1000);
+    side = 1 - side;
+    placePanel(0);
+    babies.forEach((b) => b.poke());
+    // the text comes back only once every baby has crossed (at most 25 seconds)
+    const started = Date.now();
+    await pause(1000);
+    while (babies.some((b) => b.crossing || b.side !== side) && Date.now() - started < 25000) await pause(300);
+    panel.style.opacity = "";
+  }, 5000);
+
+  // ---------- live updates from the Mac ----------
+  function got(text) {
+    data = JSON.parse(text);
+    lastHeard = Date.now();
+    if (setCustom(data.character)) { applyKind(); if (page === "looks") drawLooks(); }
+    render();
+  }
+
+  // On the local network: the Mac's own server, with the key.
+  function connectLocal() {
+    const es = new EventSource("/events?key=" + encodeURIComponent(key));
+    es.onmessage = (e) => got(e.data);
+    es.onerror = () => { /* EventSource reconnects by itself */ };
+  }
+
+  // On Cloudflare: a WebSocket to the Worker, which the Mac pushes to.
+  let wait = 1000;
+  function connectWorker() {
+    const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/live");
+    let ping = null;
+    ws.onopen = () => {
+      wait = 1000;
+      ping = setInterval(() => ws.send("ping"), 30000);
+    };
+    ws.onmessage = (e) => { if (e.data !== "pong") got(e.data); };
+    ws.onclose = () => {
+      clearInterval(ping);
+      setTimeout(connectWorker, wait);
+      wait = Math.min(wait * 2, 30000);
+    };
+  }
+
+  sizeSky();
+  render();
+  placePanel(0);
+  requestAnimationFrame(drawSky);
+  if (key) connectLocal(); else connectWorker();
+  setInterval(render, 5000);
+</script>
+</body>
+</html>

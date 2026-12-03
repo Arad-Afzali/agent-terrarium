@@ -1,0 +1,22 @@
+name = "agent-terrarium"
+main = "index.js"
+compatibility_date = "2026-11-10"
+workers_dev = true
+preview_urls = false
+
+# The page is the same index.html the Mac serves locally.
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = false
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+# ACCESS_TEAM_DOMAIN and ACCESS_AUD are secrets, set by `agent_terrarium.py set-access`.
+# Without them the Worker turns everyone away.

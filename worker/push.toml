@@ -1,0 +1,13 @@
+name = "agent-terrarium-push"
+main = "push.js"
+compatibility_date = "2026-11-10"
+workers_dev = true
+preview_urls = false
+
+# The Room lives in the page Worker (wrangler.toml); deploy that one first.
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+script_name = "agent-terrarium"
+
+# PUSH_TOKEN is a secret, set by `agent_terrarium.py set-worker`.

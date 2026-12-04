@@ -118,7 +118,7 @@
   .mini { position: absolute; left: 0; top: 0; transition: opacity .6s; }
   .mini.faceL svg { transform: scaleX(-1); }
   .mini svg { width: 100%; display: block; shape-rendering: crispEdges; }
-  .mini .m { animation: hop .7s ease-in-out infinite; }
+  .mini .m { animation: hop 1.4s ease-in-out infinite; }
   .mini .legA { animation: step .3s steps(1) infinite; }
   .mini .legB { animation: step .3s steps(1) infinite .15s; }
   .walker.close + .minis, .walker.near + .minis { opacity: 0; }
@@ -159,15 +159,15 @@
   /* ---------- moods ---------- */
   .pet.idle .baby { animation: bob 3s ease-in-out infinite; }
   .pet.idle .eyes { animation: blink 5s infinite; transform-origin: 50% 40%; }
-  .pet.working .baby { animation: bob .6s ease-in-out infinite; }
+  .pet.working .baby { animation: bob 1.6s ease-in-out infinite; }
   .pet.working .eyes { animation: peek 9s ease-in-out infinite; }
   .pet.needs .baby { animation: hop .7s ease-in-out infinite; }
   .pet.needs .armR { animation: wave .35s steps(1) infinite; }
   .pet.needs .armL { animation: wave .35s steps(1) infinite .17s; }
   .pet.needs .bubble { opacity: 1; animation: pulse 1s ease-in-out infinite; }
-  .pet.done .baby { animation: jump .7s ease-out 3; }
+  .pet.done .baby { animation: jump .7s ease-out 3, bob 3s ease-in-out 2.1s infinite; }
   .pet.done .bubble, .pet.failed .bubble { opacity: 1; }
-  .pet.failed .baby { animation: shake .4s ease-in-out 4; }
+  .pet.failed .baby { animation: shake .4s ease-in-out 4, bob 3s ease-in-out 1.6s infinite; }
   .pet.sleep .baby { animation: bob 6s ease-in-out infinite; }
   .pet.sleep .eyes { transform: scaleY(.25); transform-origin: 50% 45%; }
   .pet.sleep .zzz { opacity: 1; }
@@ -192,9 +192,10 @@
   .walker.r-wake .zzz { opacity: 0; }
   /* petted: hearts, then he dozes off under the finger */
   .walker.petting .baby { animation: bob 2s ease-in-out infinite; }
-  /* robots don't breathe: standing still is standing still */
-  .pet.robot.idle .baby, .pet.robot.sleep .baby, .walker.petting .pet.robot .baby { animation: none; }
-  .pet.robot.x-sad .baby { animation: none !important; }
+  /* robots hum: slower than breathing, but never frozen */
+  .pet.robot.idle .baby, .walker.petting .pet.robot .baby { animation: bob 4s ease-in-out infinite; }
+  .pet.robot.sleep .baby { animation: bob 8s ease-in-out infinite; }
+  .pet.robot.x-sad .baby { animation: bob 5s ease-in-out infinite !important; }
   .walker.dozing .eyes { transform: scaleY(.15); }
   .walker.dozing .zzz { opacity: 1; }
   .walker.dozing .smile { display: none; }
@@ -1354,8 +1355,8 @@
         return;
       }
       if (mood === "working") {
-        await this.walkTo(this.spot(), speed() * 2);
-        await this.nap(400 + Math.random() * 1500);
+        await this.walkTo(this.spot(), speed() * 1.2);
+        await this.nap(2500 + Math.random() * 4500);
         return;
       }
       // hanging out
@@ -1397,7 +1398,7 @@
         m.innerHTML = miniSvg();
         const i = live().length;
         m.baby = this;
-        m.pace = .7 + Math.random() * .6;   // each one walks at its own speed
+        m.pace = .55 + Math.random() * .35;   // each one walks at its own speed
         m.querySelector(".m").style.animationDelay = (i * .17) + "s";
         applyStyle(m);
         box.appendChild(m);
@@ -1490,7 +1491,7 @@
     const now = miniAt(m);
     const far = Math.hypot(x - now.x, y - now.y) > 1.5 * pw;
     const sec = moveMini(m, x, y, m.pace * (far ? 1.4 : 1));
-    m.next = setTimeout(() => wander(m), sec * 1000 + 800 + Math.random() * 3000);
+    m.next = setTimeout(() => wander(m), sec * 1000 + 2500 + Math.random() * 5000);
   }
   // a finished helper walks off the nearest side of the screen
   function miniLeaves(m) {

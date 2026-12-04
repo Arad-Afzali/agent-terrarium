@@ -989,6 +989,17 @@
     const y0 = z.y0 + m + top, y1 = Math.max(y0, z.y1 - m - h);
     return { x: x0 + Math.random() * (x1 - x0), y: y0 + Math.random() * (y1 - y0) };
   }
+  // how near point c comes to the line from a to b
+  function segDist(c, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / l)) : 0;
+    return Math.hypot(c.x - a.x - t * dx, c.y - a.y - t * dy);
+  }
+  // whether the walk a to b crosses the walk c to d
+  function segsCross(a, b, c, d) {
+    const turn = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+    return turn(a, b, c) !== turn(a, b, d) && turn(c, d, a) !== turn(c, d, b);
+  }
   function speed() { const g = geo(); return Math.max(g.W, g.H) * .07; }  // pixels a second
   function placePanel(ms) {
     const g = geo();
@@ -1083,14 +1094,35 @@
       z.x1 -= extra;
       // the spot whose box (pet and caption) covers the others' boxes least,
       // and among free ones the one furthest from them
-      let best = null, bestOver = Infinity, bestGap = -1;
+      let best = null, bestOver = Infinity, bestCost = Infinity, bestGap = -1;
       for (let i = 0; i < 120; i++) {
         const p = spotIn(z, s.w, s.h, g.m, s.pw * .3);
         const { over, gap } = this.crowd(p);
-        if (over < bestOver - 1 || (Math.abs(over - bestOver) <= 1 && gap > bestGap)) { bestOver = over; bestGap = gap; best = p; }
+        const cost = over + this.pathCost(p);
+        if (cost < bestCost - 1 || (Math.abs(cost - bestCost) <= 1 && gap > bestGap)) { bestCost = cost; bestOver = over; bestGap = gap; best = p; }
       }
       this.bestOver = bestOver;
       return best;
+    }
+    // how much walking from here to p would go through the others: past one
+    // standing in the way, or across another one's walk. A cost, not a wall,
+    // so now and then two still brush past each other.
+    pathCost(p) {
+      if (!this.pos) return 0;
+      const pw = this.pet.offsetWidth, ph = this.pet.offsetHeight;
+      const a = { x: this.pos.x + pw / 2, y: this.pos.y + ph / 2 }, b = { x: p.x + pw / 2, y: p.y + ph / 2 };
+      let cost = 0;
+      babies.forEach((o) => {
+        if (o === this || o.gone || !o.pos) return;
+        const ow = o.pet.offsetWidth, oh = o.pet.offsetHeight;
+        const r = (pw + ow) / 2 * .9;
+        const c = { x: o.pos.x + ow / 2, y: o.pos.y + oh / 2 };
+        const d = segDist(c, a, b);
+        if (d < r) cost += (r - d) * r * 3;
+        const w = o.route;
+        if (w && w.until > Date.now() && segsCross(a, b, w.a, w.b)) cost += r * r * 2;
+      });
+      return cost;
     }
     // how much of the others he would cover standing at p, plus how far
     // past the screen edge his caption would go, and the nearest one's distance
@@ -1123,6 +1155,8 @@
       this.el.classList.toggle("faceR", p.x > this.pos.x + 1);
       if (legs !== false) this.el.classList.add("walking");
       this.set(p.x, p.y, 1, ms, "linear");
+      const pw = this.pet.offsetWidth, ph = this.pet.offsetHeight;
+      this.route = { a: { x: this.pos.x + pw / 2, y: this.pos.y + ph / 2 }, b: { x: p.x + pw / 2, y: p.y + ph / 2 }, until: Date.now() + ms };
       this.pos = { x: p.x, y: p.y };
       this.keepMinis();
       await this.nap(ms);
@@ -1131,6 +1165,7 @@
         const m = new DOMMatrix(getComputedStyle(this.el).transform);
         this.set(m.e, m.f, m.a, 0);
         this.pos = { x: m.e, y: m.f };
+        this.route = null;
       }
       this.el.classList.remove("walking", "faceL", "faceR");
     }
@@ -1433,11 +1468,24 @@
     const pw = b.pet.offsetWidth, ph = b.pet.offsetHeight;
     m.style.width = pw * .3 + "px";
     const ox = b.pos.x + b.pet.offsetLeft, oy = b.pos.y + b.pet.offsetTop;
-    let x = ox + (-.55 + Math.random() * 1.35) * pw;
-    let y = miniY(m, oy, ph, (-.1 + Math.random() * .13) * ph);
-    // stay fully on the screen
-    x = Math.min(Math.max(x, s.l + 4), g.W - s.r - m.offsetWidth - 4);
-    y = Math.min(Math.max(y, s.t + 4), g.H - s.b - m.offsetHeight - 4);
+    // a few spots around him; take the one clear of the other babies and
+    // their helpers (a bump now and then is fine, so close calls still count)
+    const mw = m.offsetWidth, mh = m.offsetHeight;
+    let x, y, least = Infinity;
+    for (let i = 0; i < 8 && least > 0; i++) {
+      let cx = ox + (-.55 + Math.random() * 1.35) * pw;
+      let cy = miniY(m, oy, ph, (-.1 + Math.random() * .13) * ph);
+      // stay fully on the screen
+      cx = Math.min(Math.max(cx, s.l + 4), g.W - s.r - mw - 4);
+      cy = Math.min(Math.max(cy, s.t + 4), g.H - s.b - mh - 4);
+      const r = { x0: cx, x1: cx + mw, y0: cy, y1: cy + mh };
+      let over = 0;
+      const add = (q, k) => { over += k * Math.max(0, Math.min(r.x1, q.x1) - Math.max(r.x0, q.x0)) * Math.max(0, Math.min(r.y1, q.y1) - Math.max(r.y0, q.y0)); };
+      babies.forEach((o) => { if (o !== b && !o.gone && o.pos) o.parts(o.pos, 0).forEach((q) => add(q, 1)); });
+      document.querySelectorAll(".mini:not(.bye)").forEach((o) => { if (o !== m && o.to) add(o.to, o.baby === b ? .3 : 1); });
+      if (over < least) { least = over; x = cx; y = cy; }
+    }
+    m.to = { x0: x, x1: x + mw, y0: y, y1: y + mh };
     // left far behind: hurry a little to catch up
     const now = miniAt(m);
     const far = Math.hypot(x - now.x, y - now.y) > 1.5 * pw;

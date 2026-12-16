@@ -275,6 +275,77 @@ def claude_pid():
     return None
 
 
+def ancestor_pids(limit=12):
+    """Ancestor pids of this process, closest first."""
+    pids = []
+    pid = os.getppid()
+    while pid > 1 and len(pids) < limit and pid not in pids:
+        pids.append(pid)
+        if len(pids) >= limit:
+            break
+        try:
+            out = subprocess.run(["ps", "-o", "ppid=", "-p", str(pid)],
+                                 capture_output=True, text=True, timeout=2).stdout.strip()
+            pid = int(out)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            break
+    return pids
+
+
+def claude_parent(sessions, pids):
+    """The sid of the Claude chat whose pid comes first in pids, or None."""
+    if not sessions or not pids:
+        return None
+    by_pid = {}
+    for sid, s in sessions.items():
+        if isinstance(s, dict) and not s.get("agent") and s.get("pid"):
+            prev = by_pid.get(s["pid"])
+            if prev is None or s.get("t", 0) > sessions[prev].get("t", 0):
+                by_pid[s["pid"]] = sid
+    for pid in pids:
+        if pid in by_pid:
+            return by_pid[pid]
+    return None
+
+
+def claude_chat_for_agy(sessions, environ, pids_fn):
+    """Find the Claude chat that started this agy run: env sid, then CLAUDE_PID,
+    falling back to pids_fn() only when neither matched."""
+    if not sessions:
+        return None
+    sid = environ.get("CLAUDE_CODE_SESSION_ID")
+    if sid:
+        s = sessions.get(sid)
+        if isinstance(s, dict) and not s.get("agent"):
+            return sid
+    raw_pid = environ.get("CLAUDE_PID")
+    if raw_pid:
+        try:
+            cpid = int(raw_pid)
+        except (TypeError, ValueError):
+            cpid = None
+        if cpid:
+            found = claude_parent(sessions, [cpid])
+            if found:
+                return found
+    return claude_parent(sessions, pids_fn())
+
+
+def agy_pid(pids, stop_pid=None):
+    """Nearest ancestor named agy (below stop_pid), or the hook's parent pid."""
+    for pid in pids:
+        if pid == stop_pid:
+            break
+        try:
+            out = subprocess.run(["ps", "-o", "comm=", "-p", str(pid)],
+                                 capture_output=True, text=True, timeout=2).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            break
+        if os.path.basename(out) == "agy":
+            return pid
+    return os.getppid()
+
+
 def chat_closed(s):
     """True once the chat's own process has ended, e.g. it was archived."""
     pid = s.get("pid")
@@ -334,14 +405,14 @@ def mood_counts(moods):
     return counts
 
 
-def cmd_hook(what, data=None, sid=None, agent=None, title=None):
+def cmd_hook(what, data=None, sid=None, agent=None, title=None, reply_json=False):
     """One hook event for one chat. Claude Code's hooks call it straight;
     Antigravity's come through cmd_agy_hook, which passes agent="agy"."""
     if data is None:
         data = read_stdin_json()
     sid = sid or data.get("session_id") or "unknown"
     now = time.time()
-    pid = claude_pid() if what != "end" and not agent else None
+    pid = claude_pid() if what != "end" and not agent and not reply_json else None
 
     def change(state):
         sessions = state["sessions"]
@@ -410,11 +481,17 @@ def cmd_hook(what, data=None, sid=None, agent=None, title=None):
                 start = os.path.getsize(s["dir"] + ".jsonl")
             except (KeyError, OSError):
                 start = 0
-            s.setdefault("agents", {})[data.get("agent_id") or str(now)] = [now, start]
+            aid = data.get("agent_id") or str(now)
+            s.setdefault("agents", {})[aid] = [now, start]
+            if data.get("agy_pid"):
+                s.setdefault("agy_pids", {})[aid] = data["agy_pid"]
             s["state"] = "working"
             s["since"] = s.get("since") or now
         elif what == "agent_stop":
-            s.setdefault("agents", {}).pop(data.get("agent_id") or "", None)
+            aid = data.get("agent_id") or ""
+            s.setdefault("agents", {}).pop(aid, None)
+            if "agy_pids" in s:
+                s["agy_pids"].pop(aid, None)
         elif what == "idle" and data.get("source") in ("compact", "resume"):
             # SessionStart also comes when a long chat compacts its context in
             # the middle of a turn, or is reopened: the chat goes on as it was
@@ -431,7 +508,7 @@ def cmd_hook(what, data=None, sid=None, agent=None, title=None):
         log("hook error: %s" % e)
     # Hooks must stay quiet and never block Claude Code or Antigravity. An
     # Antigravity hook answers with JSON: an empty object leaves the choice to it.
-    if agent:
+    if agent or reply_json:
         print("{}")
     sys.exit(0)
 
@@ -492,6 +569,27 @@ def cmd_agy_hook():
         sys.exit(0)
         return
     what, sid, helper, title = ev
+    sessions = read_state().get("sessions") or {}
+    pids = []
+
+    def walk():
+        pids.extend(ancestor_pids())
+        return pids
+
+    parent = claude_chat_for_agy(sessions, os.environ, walk)
+    if parent:
+        # agy was started from a Claude chat; show it as that chat's helper
+        event = data.get("hookEventName") or ""
+        first = event == "PreInvocation" and not data.get("invocationNum")
+        if not helper and (event == "SessionStart" or first):
+            pid = agy_pid(pids, sessions[parent].get("pid")) if pids else os.getppid()
+            cmd_hook("agent_start", {"agent_id": sid, "agy_pid": pid}, sid=parent, reply_json=True)
+        elif not helper and event == "Stop" and not data.get("continuationActive"):
+            cmd_hook("agent_stop", {"agent_id": sid}, sid=parent, reply_json=True)
+        else:
+            print("{}")
+            sys.exit(0)
+        return
     paths = data.get("workspacePaths") or []
     cwd = paths[0] if paths and isinstance(paths[0], str) else data.get("cwd")
     tool = (data.get("toolCall") or {}).get("name") if isinstance(data.get("toolCall"), dict) else None
@@ -575,12 +673,31 @@ def helper_gone(s, aid, t, start, now):
     return None
 
 
+def agy_helper_gone(pid):
+    """Why an agy helper is gone, or None if its process is still alive."""
+    if not pid:
+        return None
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return "agy ended"
+    except OSError:
+        pass
+    return None
+
+
 def live_helpers(s, now):
     """Start times of the chat's helpers that are still working."""
     alive = []
+    agy_pids = s.get("agy_pids") or {}
     for aid, v in (s.get("agents") or {}).items():
         t, start = v if isinstance(v, list) else (v, 0)  # older entries: no start
-        why = "30 min old" if now - t >= WORKING_TIMEOUT else helper_gone(s, aid, t, start, now)
+        if now - t >= WORKING_TIMEOUT:
+            why = "30 min old"
+        elif aid in agy_pids:
+            why = agy_helper_gone(agy_pids[aid])
+        else:
+            why = helper_gone(s, aid, t, start, now)
         if not why:
             alive.append(t)
         elif (aid, t) not in logged_gone:

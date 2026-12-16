@@ -1,7 +1,8 @@
   // ---------- widgets: Claude and Antigravity usage ----------
-  // Two open arcs (week outside, session inside) with pace marks, the legend and,
-  // only when the session limit would come before its reset, the forecast. The
-  // pure maths sits first so Node can test it: tests/usage.test.js loads this file.
+  // Two open arcs (week outside, session inside) with pace marks and a legend.
+  // When the session limit would come before its reset, the centre label shows
+  // the forecast time and the dial title carries the full sentence. The pure
+  // maths sits first so Node can test it: tests/usage.test.js loads this file.
   (function () {
     const START = 135, SWEEP = 270;   // the arc opens at the bottom: degrees from 3 o'clock, clockwise
     const OLD_AFTER = 5 * 60;         // seconds before "usage as of" shows
@@ -35,7 +36,7 @@
       return { kind: "fresh", t };
     }
 
-    // The forecast box text, or null unless the limit comes before the reset.
+    // The forecast sentence, or null unless the limit comes before the reset.
     // eta and resets are in seconds; fmt turns milliseconds into a clock time.
     function forecastLine(eta, resets, fmt) {
       if (!eta || !resets || eta >= resets) return null;
@@ -98,7 +99,6 @@
         ui[k + "Head"] = div("", head, "span");
         ui[k + "Reset"] = div("u-reset", item);
       });
-      ui.fc = div("u-fc", ui.side);
       ui.note = div("u-note", el);
       return ui;
     }
@@ -156,8 +156,10 @@
           ui.weekReset.textContent = week && week.left != null ? fmtLeft(week.left) : " ";
 
           const line = fresh.kind === "lost" || !five ? null : forecastLine(five.eta, usage.five_hour.resets, hhmm);
-          ui.fc.textContent = line || "";
-          ui.fc.style.display = line ? "" : "none";
+          ui.word.textContent = line ? "runs out\n" + hhmm(five.eta * 1000) : "session";
+          ui.word.classList.toggle("u-warn", !!line);
+          if (line) ui.dial.setAttribute("title", line);
+          else ui.dial.removeAttribute("title");
 
           let note = "";
           if (fresh.kind === "lost") {

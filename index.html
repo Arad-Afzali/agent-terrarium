@@ -702,15 +702,13 @@
   .u-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .u-big { font-size: min(19cqh, 19cqw); font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
   .u-word { font-size: min(6.8cqh, 6.8cqw); color: var(--w-muted); margin-top: 4px; }
+  /* the forecast sits on two lines inside the ring: "runs out" and the time */
+  .u-word.u-warn { color: var(--w-amber); font-weight: 600; white-space: pre-line; text-align: center; line-height: 1.2; }
   .u-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .u-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .u-head { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; white-space: nowrap; }
   .u-dot { width: 9px; height: 9px; border-radius: 5px; flex: none; }
   .u-reset { font-size: 12px; color: var(--w-muted); margin-top: 3px; white-space: nowrap; }
-  .u-fc {
-    background: rgba(240, 180, 76, .14); border-radius: 14px; padding: 10px 12px;
-    font-size: 13px; line-height: 18px; color: #f0c675;
-  }
   /* the age note sits in the top right, beside the title, so the rings never shrink for it */
   .u-note {
     position: absolute; top: 14px; right: 18px; max-width: 62%; text-align: right;
@@ -724,7 +722,6 @@
   .tile.m.w-usage .u-dial, .tile.m[data-id="usage"] .u-dial, .tile.m[data-id="antigravity"] .u-dial { flex: 0 0 auto; height: 100%; aspect-ratio: 1; }
   .tile.m.w-usage .u-side, .tile.m[data-id="usage"] .u-side, .tile.m[data-id="antigravity"] .u-side { flex: 1 1 0; justify-content: center; }
   .tile.m.w-usage .u-legend, .tile.m[data-id="usage"] .u-legend, .tile.m[data-id="antigravity"] .u-legend { grid-template-columns: 1fr; gap: 8px; }
-  .tile.m.w-usage .u-fc, .tile.m[data-id="usage"] .u-fc, .tile.m[data-id="antigravity"] .u-fc { font-size: 12px; line-height: 16px; padding: 7px 10px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   /* ---------- widget: Weather ---------- */
   .tile .wx { display: flex; flex: 1; min-height: 0; gap: 14px; }
   .tile .wx-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
@@ -6217,9 +6214,10 @@
     })();
   }
   // ---------- widgets: Claude and Antigravity usage ----------
-  // Two open arcs (week outside, session inside) with pace marks, the legend and,
-  // only when the session limit would come before its reset, the forecast. The
-  // pure maths sits first so Node can test it: tests/usage.test.js loads this file.
+  // Two open arcs (week outside, session inside) with pace marks and a legend.
+  // When the session limit would come before its reset, the centre label shows
+  // the forecast time and the dial title carries the full sentence. The pure
+  // maths sits first so Node can test it: tests/usage.test.js loads this file.
   (function () {
     const START = 135, SWEEP = 270;   // the arc opens at the bottom: degrees from 3 o'clock, clockwise
     const OLD_AFTER = 5 * 60;         // seconds before "usage as of" shows
@@ -6253,7 +6251,7 @@
       return { kind: "fresh", t };
     }
 
-    // The forecast box text, or null unless the limit comes before the reset.
+    // The forecast sentence, or null unless the limit comes before the reset.
     // eta and resets are in seconds; fmt turns milliseconds into a clock time.
     function forecastLine(eta, resets, fmt) {
       if (!eta || !resets || eta >= resets) return null;
@@ -6316,7 +6314,6 @@
         ui[k + "Head"] = div("", head, "span");
         ui[k + "Reset"] = div("u-reset", item);
       });
-      ui.fc = div("u-fc", ui.side);
       ui.note = div("u-note", el);
       return ui;
     }
@@ -6374,8 +6371,10 @@
           ui.weekReset.textContent = week && week.left != null ? fmtLeft(week.left) : " ";
 
           const line = fresh.kind === "lost" || !five ? null : forecastLine(five.eta, usage.five_hour.resets, hhmm);
-          ui.fc.textContent = line || "";
-          ui.fc.style.display = line ? "" : "none";
+          ui.word.textContent = line ? "runs out\n" + hhmm(five.eta * 1000) : "session";
+          ui.word.classList.toggle("u-warn", !!line);
+          if (line) ui.dial.setAttribute("title", line);
+          else ui.dial.removeAttribute("title");
 
           let note = "";
           if (fresh.kind === "lost") {

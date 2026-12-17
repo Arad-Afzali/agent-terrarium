@@ -16,8 +16,8 @@ import agent_terrarium as at
 
 # the same policy the Worker's pageCsp() must give for this page (tests/csp.test.js)
 TINY_POLICY = ("default-src 'none'; script-src 'sha256-ypeBEsobvcr6wjGzmiPcTaeG7/gUfE5yuYB3ha/uSLs='; "
-               "style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; "
-               "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+               "style-src 'unsafe-inline'; img-src 'self' data:; media-src data:; connect-src 'self'; "
+               "manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
 def read_page():

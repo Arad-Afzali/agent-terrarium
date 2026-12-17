@@ -12,8 +12,8 @@ export async function pageCsp(page, host) {
   }
   const connect = host ? " wss://" + host : "";
   return "default-src 'none'; script-src " + hashes.join(" ") + "; style-src 'unsafe-inline'; " +
-    "img-src 'self' data:; connect-src 'self'" + connect + "; manifest-src 'self'; base-uri 'none'; " +
-    "form-action 'none'; frame-ancestors 'none'";
+    "img-src 'self' data:; media-src data:; connect-src 'self'" + connect + "; manifest-src 'self'; " +
+    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 }
 
 export const SAFE_HEADERS = { "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };

@@ -77,7 +77,7 @@
   document.addEventListener("pointerup", (e) => endTouch(e, false));
   document.addEventListener("pointercancel", (e) => endTouch(e, true));
   // sound can only start inside a real tap
-  document.addEventListener("click", () => { unlockSound(); keepAwake(); });
+  document.addEventListener("click", () => unlockSound());
 
   function tapAt(b) {
     if (knocking) { breakAcked = true; return; }      // a tap says "I'm taking a break"

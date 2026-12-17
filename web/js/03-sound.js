@@ -40,15 +40,3 @@
     } catch (e) {}
     render();
   }
-
-  // ---- keep the screen on (works on https or localhost only) ----
-  async function keepAwake() {
-    try {
-      if ("wakeLock" in navigator) await navigator.wakeLock.request("screen");
-    } catch (e) { /* not allowed here, the phone's own setting has to do it */ }
-  }
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") keepAwake();
-  });
-  keepAwake();
-

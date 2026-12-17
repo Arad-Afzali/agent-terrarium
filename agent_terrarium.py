@@ -998,7 +998,7 @@ def page_csp(page, connect=""):
     hashes = " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode()
                       for s in re.findall(r"<script>(.*?)</script>", page, re.S))
     return ("default-src 'none'; script-src %s; style-src 'unsafe-inline'; img-src 'self' data:; "
-            "connect-src 'self'%s; manifest-src 'self'; base-uri 'none'; form-action 'none'; "
+            "media-src data:; connect-src 'self'%s; manifest-src 'self'; base-uri 'none'; form-action 'none'; "
             "frame-ancestors 'none'" % (hashes, connect))
 
 

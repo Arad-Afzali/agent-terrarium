@@ -98,8 +98,9 @@
       document.body.classList.toggle("oled-care", screen.oledCare);
       clock.textContent = new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       const p = CareMath.offset(now);
-      document.documentElement.style.setProperty("--care-x", p.x + "px");
-      document.documentElement.style.setProperty("--care-y", p.y + "px");
+      // whole pixels only: a fraction blurs and shimmers the text on sharp screens
+      document.documentElement.style.setProperty("--care-x", Math.round(p.x) + "px");
+      document.documentElement.style.setProperty("--care-y", Math.round(p.y) + "px");
     };
     window.TerrariumScreen.refresh = () => paint(Date.now());
     setInterval(() => paint(Date.now()), 1000);

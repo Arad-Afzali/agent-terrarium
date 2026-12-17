@@ -7,7 +7,7 @@ const csp = import("../worker/csp.mjs");
 
 // the same policy the Mac's page_csp() gives for this page (tests/test_security.py)
 const TINY_POLICY = "default-src 'none'; script-src 'sha256-ypeBEsobvcr6wjGzmiPcTaeG7/gUfE5yuYB3ha/uSLs='; " +
-  "style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; " +
+  "style-src 'unsafe-inline'; img-src 'self' data:; media-src data:; connect-src 'self'; manifest-src 'self'; " +
   "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 test("the Worker's policy matches the Mac's for a tiny page", async () => {

@@ -1,5 +1,6 @@
   :root { --care-x: 0px; --care-y: 0px; }
-  body { translate: var(--care-x) var(--care-y); }
+  /* the slow burn-in orbit runs only with OLED care on */
+  body.oled-care { translate: var(--care-x) var(--care-y); }
   body.care-dim { filter: brightness(.78); }
   body.care-night { filter: brightness(.55); }
   body.care-dark #widgets .tile {

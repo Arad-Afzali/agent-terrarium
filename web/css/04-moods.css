@@ -111,3 +111,8 @@
   }
   @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 
+  @media (prefers-reduced-motion: reduce) {
+    .walker, .mini, .caption { transition: none !important; }
+    .pet *, .mini * { animation: none !important; }
+  }
+

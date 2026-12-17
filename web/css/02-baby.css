@@ -35,6 +35,7 @@
   .hat, .prop, .acc, .brows, .mouth, .smile, .puffs, .star, .tongue { display: none; }
   .pet.h-hardhat .hardhat, .pet.h-nightcap .nightcap, .pet.h-party .party,
   .pet.p-read .p-read, .pet.p-edit .p-edit, .pet.p-web .p-web, .pet.p-umbrella .p-umbrella,
+  .mini.p-umbrella .p-umbrella,
   .pet.a-sun .sun, .pet.a-scarf .scarf { display: inline; }
   .pet.x-nervous .brows, .pet.x-sad .brows { display: inline; }
   .pet.x-focus .tongue { display: inline; }
@@ -59,12 +60,12 @@
   .pet.sleep .sun, .walker.petting .sun { display: none; }
 
   /* little helpers for subagents, in their parent's colour */
-  .minis { position: absolute; left: 0; top: 0; pointer-events: none; transition: opacity .6s; }
+  .minis { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; transition: opacity .6s; }
   /* each helper walks on its own, at its own pace, to spots around its parent */
   .mini { position: absolute; left: 0; top: 0; width: var(--mini, 26px); transition: opacity .6s; }
   .mini.faceL svg { transform: scaleX(-1); }
-  .mini svg { width: 100%; display: block; shape-rendering: crispEdges; }
-  .mini .m { animation: hop 1.4s ease-in-out infinite; }
-  .mini .legA { animation: step .3s steps(1) infinite; }
-  .mini .legB { animation: step .3s steps(1) infinite .15s; }
+  .mini svg { width: 100%; display: block; overflow: visible; shape-rendering: crispEdges; }
+  .mini:not(.robot) .m { animation: bob 1.6s ease-in-out infinite; }
+  .mini.walking .legA { animation: step .3s steps(1) infinite; }
+  .mini.walking .legB { animation: step .3s steps(1) infinite .15s; }
 

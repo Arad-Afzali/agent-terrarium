@@ -204,8 +204,112 @@
       return out;
     }
 
+    // Offscreen X just past the nearest side of a strip of width W.
+    function edgeX(x, w, W, margin) {
+      const pad = margin == null ? 20 : margin;
+      return x + w / 2 < W / 2 ? -w - pad : W + pad;
+    }
+
+    // Horizontal footprint [x0, x1] covering a parent's body and its name tag.
+    function parentPalette(motherX, pw, tagW, lo, hi, tagShift) {
+      let x0 = motherX, x1 = motherX + pw;
+      if (tagW > 0) {
+        const raw = motherX + pw / 2 - tagW / 2 + (tagShift || 0);
+        const tx0 = lo != null && hi != null ? fit(raw, tagW, lo, hi) : raw;
+        x0 = Math.min(x0, tx0);
+        x1 = Math.max(x1, tx0 + tagW);
+      }
+      return { x0, x1 };
+    }
+
+    // Next wander X inside [lo, hi] that visibly steps away from curX when room allows.
+    function pickWanderX(curX, lo, hi, rand) {
+      const a = Math.min(lo, hi), b = Math.max(lo, hi);
+      const span = b - a;
+      if (span < 3) return fit(curX, 0, a, b);
+      const r = rand || Math.random;
+      const minStep = Math.min(4, span * 0.35);
+      let x = a + r() * span;
+      if (Math.abs(x - curX) < minStep) {
+        const leftRoom = curX - a, rightRoom = b - curX;
+        x = leftRoom >= rightRoom
+          ? a + r() * Math.max(0, leftRoom - minStep)
+          : curX + minStep + r() * Math.max(0, rightRoom - minStep);
+      }
+      return Math.max(a, Math.min(b, x));
+    }
+
+    // Disjoint flanking slots [{ x, lo, hi }] for `count` helpers around mother,
+    // staying inside [zoneLo, zoneHi], clear of mother's palette (body + tag),
+    // and giving each helper a small free-wander radius without colliding with
+    // mother or sibling helpers.
+    function helperFollowSlots(opts) {
+      const {
+        motherX, pw, tagW = 0, tagShift = 0, count, mw,
+        zoneLo, zoneHi, gap = 5, radius = Math.round(mw * 0.85),
+        stripLo = zoneLo, stripHi = zoneHi,
+      } = opts;
+      if (count <= 0) return [];
+      const pal = parentPalette(motherX, pw, tagW, stripLo, stripHi, tagShift);
+      const leftN = Math.ceil(count / 2), rightN = Math.floor(count / 2);
+      const availL = Math.max(0, pal.x0 - gap - zoneLo);
+      const availR = Math.max(0, zoneHi - (pal.x1 + gap));
+      const unit = mw + gap;
+      const maxL = availL >= mw - 1e-6 ? Math.floor((availL + gap + 1e-6) / unit) : 0;
+      const maxR = availR >= mw - 1e-6 ? Math.floor((availR + gap + 1e-6) / unit) : 0;
+
+      if (maxL + maxR >= count) {
+        let useL = Math.min(leftN, maxL);
+        let useR = Math.min(count - useL, maxR);
+        useL = Math.min(count - useR, maxL);
+        const slots = [];
+        if (useL > 0) {
+          const needL = useL * mw + (useL - 1) * gap;
+          const extraL = Math.max(0, availL - needL);
+          const cap = useL > 1 ? Math.round(radius * 0.65) : radius;
+          const wR = Math.min(cap, extraL / useL);
+          const leftSlots = [];
+          let rightEdge = pal.x0 - gap;
+          for (let k = 0; k < useL; k++) {
+            const hi = rightEdge - mw;
+            const lo = Math.max(zoneLo, hi - wR);
+            leftSlots.push({ x: hi, lo: Math.min(lo, hi), hi });
+            rightEdge = lo - gap;
+          }
+          leftSlots.reverse();
+          slots.push(...leftSlots);
+        }
+        if (useR > 0) {
+          const needR = useR * mw + (useR - 1) * gap;
+          const extraR = Math.max(0, availR - needR);
+          const cap = useR > 1 ? Math.round(radius * 0.65) : radius;
+          const wR = Math.min(cap, extraR / useR);
+          let leftEdge = pal.x1 + gap;
+          for (let k = 0; k < useR; k++) {
+            const lo = leftEdge;
+            const hi = Math.min(zoneHi - mw, lo + wR);
+            slots.push({ x: lo, lo, hi: Math.max(lo, hi) });
+            leftEdge = hi + mw + gap;
+          }
+        }
+        return slots;
+      }
+
+      // Tight strip fallback: try avoiding full palette with reduced gap, then body only.
+      const palSlots = helperSlots(pal.x0, pal.x1 - pal.x0, count, mw, zoneLo, zoneHi, [], Math.min(2, gap))
+        .slice().sort((a, b) => a.x - b.x);
+      const palClean = palSlots.every((s, i) =>
+        s.x >= zoneLo - 0.5 && s.x + mw <= zoneHi + 0.5 &&
+        (s.x + mw <= pal.x0 + 0.5 || s.x >= pal.x1 - 0.5) &&
+        (i === 0 || palSlots[i - 1].hi + mw <= s.lo + 0.5));
+      if (palClean) return palSlots;
+
+      return helperSlots(motherX, pw, count, mw, zoneLo, zoneHi, [], Math.min(2, gap))
+        .slice().sort((a, b) => a.x - b.x);
+    }
+
     // Partition [lo, hi] into N disjoint horizontal territories, one per pet
-    // (specs in left-to-right order: [{ pw, helpers, mw }]), separated by petGap.
+    // (specs in left-to-right order: [{ pw, helpers, mw, padL, padR }]), separated by petGap.
     // Returns [{ zoneLo, zoneHi, minX, maxX, flankL, flankR, helperGap }] so every
     // pet and its flanking helpers stay strictly inside their own territory and can
     // never overlap another pet or another pet's helpers.
@@ -216,20 +320,23 @@
       let pGap = petGap == null ? 12 : petGap;
       let hGap = helperGap == null ? 5 : helperGap;
 
-      const calc = (pg, hg) => {
+      const calc = (pg, hg, usePad) => {
         const items = specs.map((s) => {
           const pw = s.pw || 44, mw = s.mw || Math.round(pw * 0.4), h = Math.max(0, Math.min(4, s.helpers || 0));
           const leftN = Math.ceil(h / 2), rightN = Math.floor(h / 2);
-          const flankL = leftN * (mw + hg), flankR = rightN * (mw + hg);
+          const pL = usePad && leftN > 0 ? Math.max(0, s.padL || 0) : 0;
+          const pR = usePad && rightN > 0 ? Math.max(0, s.padR || 0) : 0;
+          const flankL = leftN * (mw + hg) + pL, flankR = rightN * (mw + hg) + pR;
           return { pw, mw, h, leftN, rightN, flankL, flankR, minW: pw + flankL + flankR, weight: 1 + h * 0.35 };
         });
         const totalNeed = items.reduce((a, it) => a + it.minW, 0) + Math.max(0, n - 1) * pg;
         return { items, totalNeed, pg, hg };
       };
 
-      let plan = calc(pGap, hGap);
-      if (plan.totalNeed > room) plan = calc(Math.min(6, pGap), Math.min(3, hGap));
-      if (plan.totalNeed > room) plan = calc(2, 1);
+      let plan = calc(pGap, hGap, true);
+      if (plan.totalNeed > room) plan = calc(Math.min(6, pGap), Math.min(3, hGap), true);
+      if (plan.totalNeed > room) plan = calc(Math.min(6, pGap), Math.min(3, hGap), false);
+      if (plan.totalNeed > room) plan = calc(2, 1, false);
 
       const { items, totalNeed, pg, hg } = plan;
       if (totalNeed <= room) {
@@ -276,7 +383,7 @@
       });
     }
 
-    const api = { fit, standY, outside, spreadTags, tagWidth, mergeSpans, clearSpans, freePetSpot, petLaneSpot, petZones, helperSlots };
+    const api = { fit, standY, outside, spreadTags, tagWidth, mergeSpans, clearSpans, freePetSpot, petLaneSpot, petZones, helperSlots, edgeX, parentPalette, pickWanderX, helperFollowSlots };
     if (typeof module !== "undefined") module.exports = api;
     return api;
   })();

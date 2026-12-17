@@ -56,6 +56,7 @@
       b.el.querySelector(".bubble").textContent = mood === "done" ? "✓" : mood === "failed" ? "?" : "!";
       b.el.querySelector(".caption").textContent = tagFor(b, chat);
       b.setMinis(settings.helpers === "on" && chat && chat.mood === "working" ? chat.agents || 0 : 0);
+      b.syncMiniLooks();
     });
   }
 
@@ -79,7 +80,7 @@
       b.el.querySelectorAll(".zzz").forEach((x) => { if (+getComputedStyle(x).opacity > .1) test("zzz " + i, x); });
       test("tag " + i, b.el.querySelector(".caption"));
       b.el.querySelectorAll(".bubble, .heart, .hp").forEach((x) => { if (+getComputedStyle(x).opacity > .1) test("mark " + i, x); });
-      b.minis.querySelectorAll(".mini:not(.bye)").forEach((m, j) => test("helper " + i + "." + j, m));
+      b.minis.querySelectorAll(".mini:not(.bye):not(.away)").forEach((m, j) => test("helper " + i + "." + j, m));
     });
     return out;
   }

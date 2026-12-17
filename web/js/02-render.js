@@ -29,6 +29,13 @@
     Terrarium.update(data, page === "home");
   }
 
+  function isRainy(wx) {
+    return !!(wx && (wx.kind === "rain" || wx.kind === "storm" || wx.kind === "drizzle"));
+  }
+  function isRainyWeather() {
+    return isRainy(settings.weather === "on" ? weatherNow() : null);
+  }
+
   // What a baby looks like right now, from its chat.
   function looksFor(b, chat) {
     const mood = b.mood;
@@ -58,8 +65,8 @@
     else if (acc && isNight()) hat = "nightcap";
     if (hat) cls.push("h-" + hat);
     let prop = null;
-    if (tool === "read" || tool === "edit" || tool === "web") prop = tool;
-    else if (acc && wx && (wx.kind === "rain" || wx.kind === "storm" || wx.kind === "drizzle") && mood !== "working") prop = "umbrella";
+    if (isRainy(wx)) prop = "umbrella";
+    else if (tool === "read" || tool === "edit" || tool === "web") prop = tool;
     if (prop) cls.push("p-" + prop);
     const weekend = d.getDay() === 0 || d.getDay() === 6;
     if (acc && weekend && d.getHours() >= 9 && d.getHours() < 19 && (!wx || wx.kind === "clear" || wx.kind === "cloudy")) cls.push("a-sun");

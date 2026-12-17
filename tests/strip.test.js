@@ -126,3 +126,120 @@ test("petZones partitions the strip into strictly disjoint territories covering 
     if (i > 0) assert.ok(z.zoneLo - zones[i - 1].zoneHi >= 14 - 1e-9, "zones separated by petGap");
   });
 });
+
+test("edgeX picks offscreen coordinates past the nearest side of the strip", () => {
+  assert.strictEqual(s.edgeX(100, 26, 900, 20), -46);
+  assert.strictEqual(s.edgeX(600, 26, 900, 20), 920);
+  assert.strictEqual(s.edgeX(430, 26, 900), -46);
+  assert.strictEqual(s.edgeX(440, 26, 900), 920);
+});
+
+test("parentPalette covers both body and wider or shifted name tag inside the strip", () => {
+  assert.deepStrictEqual(s.parentPalette(200, 64, 40, 8, 892), { x0: 200, x1: 264 });
+  assert.deepStrictEqual(s.parentPalette(200, 64, 120, 8, 892), { x0: 172, x1: 292 });
+  // near left wall: tag is clamped to strip lo=8 so palette extends right to 8 + 84 = 92
+  assert.deepStrictEqual(s.parentPalette(12, 44, 84, 8, 367), { x0: 8, x1: 92 });
+  // shifted right by layoutTags
+  assert.deepStrictEqual(s.parentPalette(200, 64, 100, 8, 892, 10), { x0: 192, x1: 292 });
+});
+
+test("helperFollowSlots keeps helpers clear of parent body and tag with disjoint wander ranges", () => {
+  const motherX = 400, pw = 64, tagW = 116, mw = 26, gap = 6, radius = 22;
+  const pal = s.parentPalette(motherX, pw, tagW, 8, 892);
+  for (const count of [1, 2, 3, 4]) {
+    const slots = s.helperFollowSlots({
+      motherX, pw, tagW, count, mw, zoneLo: 8, zoneHi: 892, gap, radius, stripLo: 8, stripHi: 892,
+    });
+    assert.strictEqual(slots.length, count);
+    slots.forEach((sl, i) => {
+      assert.ok(sl.lo >= 8 - 1e-9 && sl.hi + mw <= 892 + 1e-9, "inside zone");
+      assert.ok(sl.lo <= sl.x && sl.x <= sl.hi, "base inside wander range");
+      // entire wander range stays strictly outside parent's body + tag palette
+      assert.ok(sl.hi + mw <= pal.x0 - gap + 1e-9 || sl.lo >= pal.x1 + gap - 1e-9,
+        "overlapped parent palette for count=" + count + " slot=" + i);
+      // real wander room when strip is wide, bounded by radius
+      assert.ok(sl.hi - sl.lo >= 6 && sl.hi - sl.lo <= radius + 1e-9, "bounded wander span");
+      if (i > 0) {
+        assert.ok(slots[i - 1].hi + mw <= sl.lo - gap + 1e-9, "disjoint sibling wander ranges");
+      }
+    });
+  }
+});
+
+test("helperFollowSlots moves helpers to the open flank when parent stands near an edge", () => {
+  const slots = s.helperFollowSlots({
+    motherX: 12, pw: 44, tagW: 84, count: 2, mw: 18,
+    zoneLo: 4, zoneHi: 370, gap: 4, radius: 15, stripLo: 8, stripHi: 367,
+  });
+  const pal = s.parentPalette(12, 44, 84, 8, 367);
+  assert.strictEqual(slots.length, 2);
+  slots.forEach((sl, i) => {
+    assert.ok(sl.lo >= pal.x1 + 4 - 1e-9, "clear of right edge of tag");
+    assert.ok(sl.hi + 18 <= 370 + 1e-9, "inside zone");
+    if (i > 0) assert.ok(slots[i - 1].hi + 18 <= sl.lo - 4 + 1e-9, "siblings disjoint");
+  });
+});
+
+test("pickWanderX steps visibly inside bounds and clamps when tight", () => {
+  for (const r of [0, 0.25, 0.5, 0.75, 1]) {
+    const x = s.pickWanderX(110, 100, 122, () => r);
+    assert.ok(x >= 100 && x <= 122);
+    assert.ok(Math.abs(x - 110) >= 3.9, "moved away from current position at r=" + r);
+  }
+  assert.strictEqual(s.pickWanderX(50, 100, 101, () => 0.5), 100);
+});
+
+test("petZones reserves tag overhang padding for pets with helpers and degrades cleanly when tight", () => {
+  const specs = [
+    { pw: 64, helpers: 2, mw: 26, padL: 24, padR: 24 },
+    { pw: 64, helpers: 1, mw: 26, padL: 20, padR: 20 },
+  ];
+  const zones = s.petZones(specs, 8, 920, 14, 6);
+  assert.ok(zones[0].flankL >= 26 + 6 + 24);
+  assert.ok(zones[0].flankR >= 26 + 6 + 24);
+  assert.ok(zones[1].flankL >= 26 + 6 + 20);
+  assert.strictEqual(zones[1].flankR, 0);
+  // tight screen fallback still returns valid disjoint zones
+  const tight = s.petZones(specs, 8, 220, 14, 6);
+  assert.strictEqual(tight.length, 2);
+  assert.ok(tight[0].zoneHi <= tight[1].zoneLo);
+});
+
+test("rain, drizzle, and storm always enable umbrella regardless of mood, tool, or acc setting", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const vm = require("node:vm");
+  const src = fs.readFileSync(path.join(__dirname, "..", "web/js/02-render.js"), "utf8");
+  const makeCtx = (wx, acc) => {
+    const ctx = {
+      data: { usage: {}, antigravity: {} },
+      settings: { weather: "on", tools: "on", acc: acc ? "on" : "off", style: "pixel", gauges: "" },
+      isAgy: () => false,
+      forecast: () => null,
+      weatherNow: () => wx,
+      isNight: () => false,
+      lostMac: () => false,
+      captions: {},
+    };
+    vm.runInNewContext(src, ctx);
+    return ctx;
+  };
+  for (const kind of ["rain", "drizzle", "storm"]) {
+    for (const acc of [false, true]) {
+      const ctx = makeCtx({ kind, temp: 15 }, acc);
+      for (const mood of ["idle", "working", "needs", "done", "failed", "sleep"]) {
+        const cls = ctx.looksFor({ mood }, { c: 1, mood, tool: "edit" }).split(" ");
+        assert.ok(cls.includes("p-umbrella"), "missing umbrella for " + kind + " mood=" + mood + " acc=" + acc);
+        assert.ok(!cls.includes("p-edit"), "work prop should not clash with umbrella");
+        if (mood === "working") {
+          assert.ok(cls.includes("working") && cls.includes("x-focus"), "still shows working face/mood");
+        }
+      }
+      const bashCls = ctx.looksFor({ mood: "working" }, { c: 1, mood: "working", tool: "bash" }).split(" ");
+      assert.ok(bashCls.includes("p-umbrella") && bashCls.includes("h-hardhat"));
+    }
+  }
+  const clearCtx = makeCtx({ kind: "clear", temp: 20 }, true);
+  const clearWork = clearCtx.looksFor({ mood: "working" }, { c: 1, mood: "working", tool: "read" }).split(" ");
+  assert.ok(!clearWork.includes("p-umbrella") && clearWork.includes("p-read"));
+});

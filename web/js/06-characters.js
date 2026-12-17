@@ -143,9 +143,15 @@
     return k.eyes.map(([x, y, w, h]) => R(x, y, w, h, "eye", null,
       ' style="fill:' + (k.robot ? "#8ff0ff" : "#000") + '"' + (k.robot ? ' rx=".35"' : ""))).join("");
   }
+  const MINI_UMBRELLA = '<g class="prop p-umbrella">' +
+    R(14.6, -.6, .5, 5.2, "", "#cfcac2") +
+    R(9.6, -1.6, 10, 1, "", "#7f6fd0") +
+    R(11, -2.4, 7.2, .8, "", "#7f6fd0") +
+    R(14.6, -3, .5, .6, "", "#cfcac2") +
+    "</g>";
   function miniSvg() {
     const k = kind();
-    return '<svg viewBox="-1 -3 18 14"><g class="m">' + k.art + eyeRects(k) + "</g></svg>";
+    return '<svg viewBox="-1 -3 18 14"><g class="m">' + k.art + eyeRects(k) + MINI_UMBRELLA + "</g></svg>";
   }
   // the last character the Mac sent, so it shows before the Mac answers
   try { const t = localStorage.getItem("terrarium-character"); if (t) setCustom(JSON.parse(t)); } catch (e) {}
@@ -163,6 +169,7 @@
         m.innerHTML = miniSvg();
         m.querySelector(".m").style.animationDelay = delay;
         applyStyle(m);
+        if (typeof syncMiniClass === "function") syncMiniClass(m);
       });
     });
   }

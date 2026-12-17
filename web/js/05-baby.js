@@ -41,8 +41,34 @@
     nap(ms) {
       return new Promise((done) => {
         if (this.v !== this.tv) return done();   // something changed: no more waiting
-        const t = setTimeout(done, ms);
-        this.wakeUp = () => { clearTimeout(t); done(); };
+        const finish = () => {
+          clearTimeout(t);
+          if (this.wakeUp === finish) this.wakeUp = null;
+          done();
+        };
+        const t = setTimeout(finish, ms);
+        this.wakeUp = finish;
+      });
+    }
+    waitMove(ms, interruptible) {
+      return new Promise((done) => {
+        if (ms <= 0 || reducedMotion()) return done();
+        if (interruptible && this.v !== this.tv) return done();
+        let ended = false;
+        const finish = () => {
+          if (ended) return;
+          ended = true;
+          clearTimeout(t);
+          this.el.removeEventListener("transitionend", onEnd);
+          if (interruptible && this.wakeUp === finish) this.wakeUp = null;
+          done();
+        };
+        const onEnd = (e) => {
+          if (e.target === this.el && e.propertyName === "transform") finish();
+        };
+        this.el.addEventListener("transitionend", onEnd);
+        const t = setTimeout(finish, ms + 60);
+        if (interruptible) this.wakeUp = finish;
       });
     }
     size() {
@@ -95,34 +121,45 @@
       this.el.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
     }
     async walkTo(p, pxPerSecond, legs) {
+      if (this.v !== this.tv) return;
       p = this.inside(p);
-      const startX = petNowX(this);
-      const dist = Math.hypot(p.x - startX, p.y - this.pos.y);
-      if (dist < 2) {
+      const start = petNow(this);
+      const dist = Math.hypot(p.x - start.x, p.y - start.y);
+      if (dist < 2 || reducedMotion()) {
+        this.el.classList.remove("walking", "faceL", "faceR");
         this.pos = { x: p.x, y: p.y };
         this.set(p.x, p.y, 1, 0);
-        syncMinisWithMother(this, 0);
+        syncMinisWithMother(this, reducedMotion() ? 0 : null);
         return;
       }
       const ms = dist / pxPerSecond * 1000;
       const v = this.v;
-      this.el.classList.toggle("faceL", p.x < startX - 1);
-      this.el.classList.toggle("faceR", p.x > startX + 1);
-      if (legs !== false) this.el.classList.add("walking");
+      if (legs !== false) {
+        this.el.classList.toggle("faceL", p.x < start.x - 1);
+        this.el.classList.toggle("faceR", p.x > start.x + 1);
+        this.el.classList.add("walking");
+      } else {
+        this.el.classList.remove("walking", "faceL", "faceR");
+      }
       this.pos = { x: p.x, y: p.y };
       this.set(p.x, p.y, 1, ms, "linear");
       syncMinisWithMother(this, ms);
-      await this.nap(ms);
-      if (v !== this.v && !this.held) {
-        // stopped halfway: stop both mother and helpers right where they are
-        const m = new DOMMatrix(getComputedStyle(this.el).transform);
-        this.set(m.e, m.f, m.a, 0);
-        this.pos = { x: m.e, y: m.f };
-        syncMinisWithMother(this, 0);
+      await this.waitMove(ms, true);
+      if (v !== this.v || this.v !== this.tv) {
+        // stopped halfway: freeze mother (if not held) and stop helpers cleanly
+        if (!this.held) {
+          const cur = petNow(this);
+          this.set(cur.x, cur.y, 1, 0);
+          this.pos = { x: cur.x, y: cur.y };
+        }
+        stopMinis(this);
+      } else {
+        this.set(p.x, p.y, 1, 0);
       }
       this.el.classList.remove("walking", "faceL", "faceR");
     }
     async lookAround() {
+      if (this.v !== this.tv) return;
       this.el.classList.add(Math.random() < .5 ? "faceL" : "faceR");
       await this.nap(1200);
       this.el.classList.remove("faceL", "faceR");
@@ -147,12 +184,19 @@
       // the same moves as in the strip, on the screen's own coordinates
       const go = async (p, pace) => {
         const from = new DOMMatrix(getComputedStyle(el).transform);
-        const ms = Math.hypot(p.x - from.e, p.y - from.f) / pace * 1000;
+        const dist = Math.hypot(p.x - from.e, p.y - from.f);
+        if (dist < 2 || reducedMotion()) {
+          el.classList.remove("walking", "faceL", "faceR");
+          this.set(p.x, p.y, 1, 0);
+          return;
+        }
+        const ms = dist / pace * 1000;
         el.classList.toggle("faceL", p.x < from.e - 1);
         el.classList.toggle("faceR", p.x > from.e + 1);
         el.classList.add("walking");
         this.set(p.x, p.y, 1, ms, "linear");
-        await pause(ms);
+        await this.waitMove(ms, false);
+        this.set(p.x, p.y, 1, 0);
         el.classList.remove("walking", "faceL", "faceR");
       };
       const g = geo();
@@ -250,8 +294,8 @@
       this.pos = { x: petNowX(this), y: this.standY() };
       await this.walkTo({ x: midX, y: this.standY() }, speed() * 1.5);
       await pause(500);
-      for (let round = 0; round < 6 && !breakAcked; round++) {
-        for (let i = 0; i < 3 && !breakAcked; i++) {
+      for (let round = 0; round < 6 && !breakAcked && !this.gone; round++) {
+        for (let i = 0; i < 3 && !breakAcked && !this.gone; i++) {
           el.classList.add("knockhit");
           const r = el.querySelector(".armR").getBoundingClientRect();
           ring(r.left + r.width / 2, r.top + r.height / 2, pw * .6);
@@ -260,20 +304,20 @@
           el.classList.remove("knockhit");
           await pause(200);
         }
-        for (let t = 0; t < 40 && !breakAcked; t++) await pause(100);
+        for (let t = 0; t < 40 && !breakAcked && !this.gone; t++) await pause(100);
       }
-      if (breakAcked) {
+      if (breakAcked && !this.gone) {
         el.classList.add("stretch");
         await pause(2500);
         el.classList.remove("stretch");
         lastAck = Date.now();
         try { localStorage.setItem("terrarium-break", String(lastAck)); } catch (e) {}
-      } else {
+      } else if (!this.gone) {
         snoozeUntil = Date.now() + 10 * 60000;
       }
       knocking = null;
       this.tv = this.v;
-      await this.walkTo(this.spot(), speed());
+      if (!this.gone) await this.walkTo(this.spot(), speed());
       el.classList.remove("knocking");
       knockBusy = false;
     }
@@ -319,25 +363,27 @@
       this.pos = this.spot();
       this.ready = true;
       rebalancePets();
-      if (Date.now() - loadedAt < 3000 || this.gone) {
+      if (Date.now() - loadedAt < 3000 || this.gone || reducedMotion()) {
         this.set(this.pos.x, this.pos.y, 1, 0);
-        this.el.classList.remove("away");
-        if (this.wantMinis > 0) this.setMinis(this.wantMinis);
+        this.el.classList.remove("away", "walking", "faceL", "faceR");
+        if (!this.gone && this.wantMinis > 0) this.setMinis(this.wantMinis);
         if (typeof layoutTags === "function") layoutTags();
       } else {
         // a new chat's baby walks in from the nearest side of the strip (off its
         // edge, where the strip's overflow hides him, until he is in)
         const g = stripGeo(), w = this.pet.offsetWidth, to = this.pos;
-        const x = to.x + w / 2 < g.W / 2 ? -w - 20 : g.W + 20;
+        const x = StripMath.edgeX(to.x, w, g.W, 20);
         this.set(x, to.y, 1, 0);
         this.el.getBoundingClientRect();
         const ms = Math.abs(to.x - x) / (speed() * 1.3) * 1000;
         this.el.classList.add("away", "walking", to.x < x ? "faceL" : "faceR");
         this.set(to.x, to.y, 1, ms, "linear");
         if (this.wantMinis > 0) this.setMinis(this.wantMinis);
-        this.keepMinis();
-        await pause(ms);
+        await this.waitMove(ms, false);
+        if (this.gone) return;
+        this.set(to.x, to.y, 1, 0);
         this.el.classList.remove("away", "walking", "faceL", "faceR");
+        if (typeof layoutTags === "function") layoutTags();
       }
       while (!this.gone) {
         try { await this.tick(); } catch (e) { await pause(1000); }
@@ -348,33 +394,41 @@
       const box = this.minis;
       n = Math.min(n, 4);
       this.wantMinis = n;
-      if (!this.ready && n > 0) return;
+      if (!this.ready && n > 0) return 0;
       const live = () => Array.from(box.querySelectorAll(".mini:not(.bye)"));
-      let added = false;
+      let added = false, removed = false, maxLeave = 0;
       while (live().length < n) {
         const m = document.createElement("div");
         m.className = "mini";
         m.innerHTML = miniSvg();
         const i = live().length;
         m.baby = this;
-        m.pace = .75 + Math.random() * .3;   // brisk enough to stay close to mother
+        m.pace = .85 + Math.random() * .3;   // brisk enough to stay close to mother
+        m.placed = false;
+        m.entering = true;
         m.querySelector(".m").style.animationDelay = (i * .17) + "s";
         applyStyle(m);
+        syncMiniClass(m);
         box.appendChild(m);
         added = true;
       }
       while (live().length > n) {
         const list = live();
         const m = list[list.length - 1];
-        m.classList.add("bye");
-        miniLeaves(m);
+        m.classList.add("bye", "away");
+        m.classList.remove("working");
+        m.entering = false;
+        maxLeave = Math.max(maxLeave, miniLeaves(m));
+        removed = true;
       }
-      if (added) {
+      if (added || removed) {
         rebalancePets();
-        syncMinisWithMother(this, 0);
-      } else if (live().length) {
-        rebalancePets();
+        if (live().length) syncMinisWithMother(this, null);
       }
+      return maxLeave;
+    }
+    syncMiniLooks() {
+      this.minis.querySelectorAll(".mini").forEach((m) => syncMiniClass(m));
     }
     snapMinis() {
       if (!this.ready) return;
@@ -382,34 +436,57 @@
     }
     keepMinis() {
       if (!this.ready) return;
-      syncMinisWithMother(this, 250);
+      syncMinisWithMother(this, null);
     }
     // a closed chat's baby walks off the nearest side of the strip
     async remove() {
       this.gone = true;
-      this.setMinis(0);
+      if (this.petting && typeof stopPet === "function") stopPet(this);
+      this.held = false;
+      this.el.classList.remove("held", "plop", "knockhit", "stretch",
+        "r-jump", "r-spin", "r-wave", "r-love", "r-giggle", "r-wake");
+      const leaveMax = this.setMinis(0);
       rebalancePets();
       this.poke();
       await pause(60);   // let his current walk stop first
       const g = stripGeo(), w = this.pet.offsetWidth;
-      const m = new DOMMatrix(getComputedStyle(this.el).transform);
-      const x = m.e + w / 2 < g.W / 2 ? -w - 20 : g.W + 20;
-      const ms = Math.abs(x - m.e) / (speed() * 1.5) * 1000;
-      this.el.classList.remove("faceL", "faceR");
-      this.el.classList.add("away", "walking", x < m.e ? "faceL" : "faceR");
-      this.set(x, m.f, m.a, ms, "linear");
-      await pause(ms + 100);
+      const cur = petNow(this);
+      const x = StripMath.edgeX(cur.x, w, g.W, 20);
+      const ms = reducedMotion() ? 0 : Math.abs(x - cur.x) / (speed() * 1.5) * 1000;
+      this.set(cur.x, cur.y, 1, 0);
+      this.el.getBoundingClientRect();
+      this.el.classList.remove("faceL", "faceR", "walking");
+      this.el.classList.add("away", x < cur.x ? "faceL" : "faceR");
+      if (ms > 0) this.el.classList.add("walking");
+      this.set(x, cur.y, 1, ms, "linear");
+      await this.waitMove(ms, false);
+      this.el.classList.remove("walking");
       this.el.remove();
-      setTimeout(() => this.minis.remove(), 8000);
+      const removeMinis = () => {
+        if (!this.minis.isConnected) return;
+        if (!this.minis.querySelector(".mini")) { this.minis.remove(); return; }
+        const t = setInterval(() => {
+          if (!this.minis.isConnected || !this.minis.querySelector(".mini")) {
+            clearInterval(t);
+            this.minis.remove();
+          }
+        }, 250);
+        setTimeout(() => { clearInterval(t); this.minis.remove(); }, 15000);
+      };
+      setTimeout(removeMinis, Math.max(0, leaveMax - ms) + 300);
     }
   }
-  function petNowX(b) {
+  function reducedMotion() {
+    return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  function petNow(b) {
     try {
       const m = new DOMMatrix(getComputedStyle(b.el).transform);
-      if (Number.isFinite(m.e)) return m.e;
+      if (Number.isFinite(m.e) && Number.isFinite(m.f)) return { x: m.e, y: m.f };
     } catch (e) {}
-    return b.pos ? b.pos.x : 0;
+    return b.pos ? { x: b.pos.x, y: b.pos.y } : { x: 0, y: 0 };
   }
+  function petNowX(b) { return petNow(b).x; }
   function computeZones(joining) {
     const g = stripGeo();
     // every pet counts, placed or not, so the first ones on screen already
@@ -429,7 +506,8 @@
       const liveMinis = o.minis.querySelectorAll(".mini:not(.bye)");
       const helpers = Math.max(o.wantMinis || 0, liveMinis.length);
       const mw = liveMinis.length ? (liveMinis[0].offsetWidth || Math.round(pw * 0.4)) : (pw >= 60 ? 26 : 18);
-      return { pw, helpers, mw };
+      const pad = o.extra();
+      return { pw, helpers, mw, padL: pad, padR: pad };
     });
     const petGap = (specs[0] && specs[0].pw >= 60) ? 14 : 8;
     const helperGap = (specs[0] && specs[0].pw >= 60) ? 6 : 4;
@@ -450,16 +528,83 @@
       }
     });
   }
+  function syncMiniClass(m) {
+    const keep = [];
+    if (m.classList.contains("walking")) keep.push("walking");
+    if (m.classList.contains("faceL")) keep.push("faceL");
+    if (m.classList.contains("away")) keep.push("away");
+    if (m.classList.contains("bye")) keep.push("bye");
+    else keep.push("working");
+    if (typeof isRainyWeather === "function" && isRainyWeather()) keep.push("p-umbrella");
+    const cls = "mini " + kindClass() + (keep.length ? " " + keep.join(" ") : "");
+    if (m.className !== cls) m.className = cls;
+  }
   // where a helper is on the screen right now, even halfway through a walk
   function miniAt(m) {
     const t = new DOMMatrix(getComputedStyle(m).transform);
     return { x: t.e, y: t.f };
   }
-  function moveMiniMs(m, x, y, ms) {
+  function miniRunSpeed(m) {
+    return speed() * 1.45 * (m.pace || 1);
+  }
+  function stopMini(m) {
+    clearTimeout(m.stopTimer);
+    m.stopTimer = null;
+    if (m._onEnd) {
+      m.removeEventListener("transitionend", m._onEnd);
+      m._onEnd = null;
+    }
     const now = miniAt(m);
-    if (Math.abs(x - now.x) > 2) m.classList.toggle("faceL", x < now.x);
-    m.style.transition = "opacity .6s" + (ms > 0 ? ", transform " + (ms / 1000).toFixed(3) + "s linear" : "");
+    m.moving = false;
+    m.classList.remove("walking");
+    m.style.transition = "opacity .6s";
+    m.style.transform = "translate(" + now.x + "px," + now.y + "px)";
+    return now;
+  }
+  function moveMini(m, x, y, ms, onDone) {
+    clearTimeout(m.stopTimer);
+    m.stopTimer = null;
+    if (m._onEnd) {
+      m.removeEventListener("transitionend", m._onEnd);
+      m._onEnd = null;
+    }
+    const now = miniAt(m);
+    const dist = Math.hypot(x - now.x, y - now.y);
+    const dur = reducedMotion() ? 0 : Math.max(0, ms || 0);
+    if (Math.abs(x - now.x) > 1) m.classList.toggle("faceL", x < now.x);
+    if (dur <= 0 || dist < 1) {
+      m.moving = false;
+      m.classList.remove("walking");
+      m.style.transition = "opacity .6s";
+      m.style.transform = "translate(" + x + "px," + y + "px)";
+      if (onDone) onDone();
+      return;
+    }
+    m.moving = true;
+    m.classList.add("walking");
+    m.style.transition = "opacity .6s, transform " + (dur / 1000).toFixed(3) + "s linear";
     m.style.transform = "translate(" + x + "px," + y + "px)";
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(m.stopTimer);
+      m.stopTimer = null;
+      if (m._onEnd) {
+        m.removeEventListener("transitionend", m._onEnd);
+        m._onEnd = null;
+      }
+      m.moving = false;
+      m.classList.remove("walking");
+      m.style.transition = "opacity .6s";
+      m.style.transform = "translate(" + x + "px," + y + "px)";
+      if (onDone) onDone();
+    };
+    m._onEnd = (e) => {
+      if (e.target === m && e.propertyName === "transform") finish();
+    };
+    m.addEventListener("transitionend", m._onEnd);
+    m.stopTimer = setTimeout(finish, dur + 60);
   }
   function miniIn(m, x, y) {
     const g = stripGeo();
@@ -468,36 +613,99 @@
   function miniY(m, oy, ph, jitter) {
     return oy + ph * 13 / 15 - m.offsetHeight * 13 / 14 + jitter;
   }
-  // Exact flanking slots around mother's destination `b.pos.x` inside mother's zone.
+  // Flanking slots around mother's destination `b.pos.x` inside mother's zone,
+  // clear of mother's body and name tag.
   function motherFlankSlots(b, list) {
+    const g = stripGeo();
     const z = b.zone();
     const pw = b.pet.offsetWidth || 44;
     const mw = list[0].offsetWidth || (pw >= 60 ? 26 : 18);
     const hg = z.helperGap || (mw >= 24 ? 6 : 4);
     const ox = b.pos.x + b.pet.offsetLeft;
-    const n = list.length;
-    const leftN = Math.ceil(n / 2), rightN = Math.floor(n / 2);
-    const slots = [];
-    for (let k = leftN; k >= 1; k--) {
-      const base = ox - k * (mw + hg);
-      slots.push({ x: base, lo: Math.max(z.zoneLo, base - 3), hi: base });
+    const cap = b.el.querySelector(".caption");
+    const tagW = cap ? cap.offsetWidth : 0;
+    let tagShift = 0;
+    if (!b.el.classList.contains("walking") && cap && cap.style.translate) {
+      const n = parseFloat(cap.style.translate);
+      if (Number.isFinite(n)) tagShift = n;
     }
-    for (let k = 1; k <= rightN; k++) {
-      const base = ox + pw + hg + (k - 1) * (mw + hg);
-      slots.push({ x: base, lo: base, hi: Math.min(z.zoneHi - mw, base + 3) });
-    }
-    // If ultra-tight fallback left < mw room on one side, use StripMath.helperSlots inside [z.zoneLo, z.zoneHi].
-    const fits = slots.every((s) => s.x >= z.zoneLo - 0.5 && s.x + mw <= z.zoneHi + 0.5 &&
-      (s.x + mw <= ox - 1 || s.x >= ox + pw + 1));
-    if (!fits) {
-      return StripMath.helperSlots(ox, pw, n, mw, Math.max(4, z.zoneLo), Math.min(stripGeo().W - 4, z.zoneHi), [], 2)
-        .slice().sort((a, c) => a.x - c.x);
-    }
-    return slots;
+    return StripMath.helperFollowSlots({
+      motherX: ox, pw, tagW, tagShift, count: list.length, mw,
+      zoneLo: Math.max(4, z.zoneLo), zoneHi: Math.min(g.W - 4, z.zoneHi),
+      gap: hg, radius: Math.round(mw * 0.85), stripLo: g.m, stripHi: g.W - g.m,
+    });
   }
-  // Move all live helpers of `b` in exact lockstep (`ms` linear) with mother so they
-  // never touch mother during a walk or lag behind near another pet.
+  // Move all live helpers of `b` to their flanking slots: new helpers enter from
+  // the nearest strip edge, walking mother moves them in lockstep, and idle
+  // adjustments run smoothly at helper pace.
   function syncMinisWithMother(b, ms) {
+    const list = Array.from(b.minis.querySelectorAll(".mini:not(.bye)"));
+    if (!list.length || !b.ready) return;
+    const g = stripGeo();
+    const ph = b.pet.offsetHeight || 44;
+    const oy = b.standY() + b.pet.offsetTop;
+    const mw = list[0].offsetWidth || 26, mh = list[0].offsetHeight || 20;
+    const slots = motherFlankSlots(b, list);
+    list.forEach((m, i) => {
+      clearTimeout(m.next);
+      m.slotIndex = i;
+      const slot = slots[i] || slots[0];
+      const at = miniIn(m, slot.x, miniY(m, oy, ph, 0));
+      m.to = { x0: at.x, x1: at.x + mw, y0: at.y, y1: at.y + mh };
+      const scheduleNext = () => {
+        if (!m.isConnected || m.classList.contains("bye")) return;
+        m.entering = false;
+        m.classList.remove("away");
+        m.next = setTimeout(() => wander(m), 2000 + i * 400 + Math.random() * 2500);
+      };
+      if (!m.placed) {
+        m.placed = true;
+        if (reducedMotion()) {
+          m.entering = false;
+          m.classList.remove("away");
+          moveMini(m, at.x, at.y, 0, scheduleNext);
+          return;
+        }
+        const startX = StripMath.edgeX(at.x, mw, g.W, 20);
+        m.entering = true;
+        m.classList.add("away");
+        m.classList.toggle("faceL", at.x < startX);
+        m.style.transition = "none";
+        m.style.transform = "translate(" + startX + "px," + at.y + "px)";
+        m.getBoundingClientRect();
+        const runMs = Math.max(250, Math.abs(at.x - startX) / miniRunSpeed(m) * 1000);
+        moveMini(m, at.x, at.y, runMs, scheduleNext);
+        return;
+      }
+      if (ms === 0) {
+        m.entering = false;
+        m.classList.remove("away");
+        moveMini(m, at.x, at.y, 0, scheduleNext);
+        return;
+      }
+      const now = miniAt(m);
+      const dist = Math.hypot(at.x - now.x, at.y - now.y);
+      if (m.entering) {
+        const runMs = Math.max(ms || 0, Math.max(200, dist / miniRunSpeed(m) * 1000));
+        moveMini(m, at.x, at.y, runMs, scheduleNext);
+        return;
+      }
+      if (ms == null) {
+        if (dist < 1.5 && !m.moving) {
+          m.next = setTimeout(() => wander(m), 2000 + i * 400 + Math.random() * 2500);
+          return;
+        }
+        const runMs = Math.max(180, dist / miniRunSpeed(m) * 1000);
+        moveMini(m, at.x, at.y, runMs, scheduleNext);
+        return;
+      }
+      const minMs = dist / (speed() * 1.8) * 1000;
+      const followMs = dist < 1 ? 0 : Math.max(ms, minMs);
+      moveMini(m, at.x, at.y, followMs, scheduleNext);
+    });
+  }
+  // Stop helpers immediately when mother stops halfway or is picked up.
+  function stopMinis(b) {
     const list = Array.from(b.minis.querySelectorAll(".mini:not(.bye)"));
     if (!list.length || !b.ready) return;
     const ph = b.pet.offsetHeight || 44;
@@ -510,18 +718,40 @@
       const slot = slots[i] || slots[0];
       const at = miniIn(m, slot.x, miniY(m, oy, ph, 0));
       m.to = { x0: at.x, x1: at.x + mw, y0: at.y, y1: at.y + mh };
-      moveMiniMs(m, at.x, at.y, ms);
-      m.placed = true;
-      m.next = setTimeout(() => wander(m), ms + 2200 + i * 400 + Math.random() * 2500);
+      const scheduleNext = () => {
+        if (!m.isConnected || m.classList.contains("bye")) return;
+        m.entering = false;
+        m.classList.remove("away");
+        m.next = setTimeout(() => wander(m), 2000 + i * 400 + Math.random() * 2500);
+      };
+      if (!m.placed || m.entering) {
+        const now = miniAt(m);
+        const dist = Math.hypot(at.x - now.x, at.y - now.y);
+        const runMs = Math.max(200, dist / miniRunSpeed(m) * 1000);
+        moveMini(m, at.x, at.y, runMs, scheduleNext);
+        return;
+      }
+      const now = stopMini(m);
+      const lo = Math.min(slot.lo, slot.hi), hi = Math.max(slot.lo, slot.hi);
+      if (now.x >= lo - 1 && now.x <= hi + 1 && Math.abs(now.y - at.y) < 2) {
+        m.to = { x0: now.x, x1: now.x + mw, y0: now.y, y1: now.y + mh };
+        scheduleNext();
+      } else {
+        const dest = miniIn(m, Math.max(lo, Math.min(hi, now.x)), at.y);
+        const dist = Math.hypot(dest.x - now.x, dest.y - now.y);
+        const runMs = Math.max(180, dist / miniRunSpeed(m) * 1000);
+        m.to = { x0: dest.x, x1: dest.x + mw, y0: dest.y, y1: dest.y + mh };
+        moveMini(m, dest.x, dest.y, runMs, scheduleNext);
+      }
     });
   }
-  // Gentle 1-3px idle micro-steps inside the helper's own flanking slot while mother is resting.
+  // Free small-radius wander inside the helper's flanking range while mother rests.
   function wander(m) {
     clearTimeout(m.next);
-    if (!m.isConnected || m.classList.contains("bye")) return;
+    if (!m.isConnected || m.classList.contains("bye") || m.entering) return;
     const b = m.baby;
     if (!b || b.gone || !b.ready) return;
-    if (b.el.classList.contains("walking")) {
+    if (b.held || b.el.classList.contains("walking")) {
       m.next = setTimeout(() => wander(m), 800);
       return;
     }
@@ -533,22 +763,34 @@
     const ph = b.pet.offsetHeight || 44;
     const oy = b.standY() + b.pet.offsetTop;
     const mw = m.offsetWidth || 26, mh = m.offsetHeight || 20;
-    const lo = Math.min(slot.lo, slot.hi), hi = Math.max(slot.lo, slot.hi);
-    const rawX = lo + Math.random() * (hi - lo);
+    const now = miniAt(m);
+    const rawX = StripMath.pickWanderX(now.x, slot.lo, slot.hi);
     const rawY = miniY(m, oy, ph, 0);
     const { x, y } = miniIn(m, rawX, rawY);
+    const dist = Math.hypot(x - now.x, y - now.y);
+    if (dist < 1.5) {
+      m.next = setTimeout(() => wander(m), 2600 + Math.random() * 3500);
+      return;
+    }
+    const walkMs = Math.max(220, Math.min(1400, dist / (speed() * 0.6 * (m.pace || 1)) * 1000));
     m.to = { x0: x, x1: x + mw, y0: y, y1: y + mh };
-    moveMiniMs(m, x, y, 350);
-    m.next = setTimeout(() => wander(m), 2800 + Math.random() * 4000);
+    moveMini(m, x, y, walkMs, () => {
+      if (!m.isConnected || m.classList.contains("bye")) return;
+      m.next = setTimeout(() => wander(m), 2400 + Math.random() * 3800);
+    });
   }
-  // a finished helper walks off the nearest side of the strip
+  // a finished helper runs off the nearest side of the strip, then is removed
   function miniLeaves(m) {
     clearTimeout(m.next);
-    const now = miniAt(m), W = strip.clientWidth, w = m.offsetWidth;
-    const to = now.x + w / 2 < W / 2 ? -w - 10 : W + 10;
-    const sec = Math.max(1, Math.abs(to - now.x) / (speed() * 1.2));
-    m.classList.toggle("faceL", to < now.x);
-    m.style.transition = "opacity .6s, transform " + sec + "s linear";
-    m.style.transform = "translate(" + to + "px," + now.y + "px)";
-    setTimeout(() => m.remove(), sec * 1000 + 100);
+    const now = stopMini(m);
+    const W = strip.clientWidth, w = m.offsetWidth || 26;
+    const to = StripMath.edgeX(now.x, w, W, 20);
+    if (reducedMotion()) {
+      m.remove();
+      return 0;
+    }
+    m.getBoundingClientRect();
+    const ms = Math.max(250, Math.abs(to - now.x) / miniRunSpeed(m) * 1000);
+    moveMini(m, to, now.y, ms, () => m.remove());
+    return ms;
   }

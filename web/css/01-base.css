@@ -29,5 +29,5 @@
 
   /* The babies live in the strip along the bottom (see 07-widgets.css). */
   #babies { position: absolute; inset: 0; }
-  .walker { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .walker { position: absolute; left: 0; top: 0; transform-origin: 0 0; z-index: 2; }
 

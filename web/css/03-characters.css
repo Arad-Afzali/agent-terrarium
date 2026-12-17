@@ -7,16 +7,16 @@
   .pet.robot .tongue rect:first-child { fill: #8ff0ff; }
   /* Pocket bot: the antenna light shows the mood */
   .bulb { fill: #7be08a; }
-  .pet.working .bulb { fill: #f5ce5a; animation: blinkfast .5s steps(1) infinite; }
+  .pet.working .bulb, .mini.working .bulb { fill: #f5ce5a; animation: blinkfast .5s steps(1) infinite; }
   .pet.needs .bulb, .pet.failed .bulb { fill: #ff6b6b; animation: blinkfast .3s steps(1) infinite; }
   .pet.sleep .bulb { fill: #34383f; }
   /* Trundle: the treads roll while he drives */
   .tB { opacity: 0; }
-  .walker.walking .tA, .mini .tA { animation: tread .3s steps(1) infinite; }
-  .walker.walking .tB, .mini .tB { animation: tread .3s steps(1) infinite -.15s; }
+  .walker.walking .tA, .mini.walking .tA { animation: tread .3s steps(1) infinite; }
+  .walker.walking .tB, .mini.walking .tB { animation: tread .3s steps(1) infinite -.15s; }
   /* Loaf: the tail */
   .tail { transform-origin: 0% 100%; transition: transform .6s; }
-  .pet.working .tail { animation: swish .6s ease-in-out infinite; }
+  .pet.working .tail, .mini.working .tail { animation: swish .6s ease-in-out infinite; }
   .pet.needs .tail { animation: swish .25s ease-in-out infinite; }
   .pet.sleep .tail { transform: rotate(25deg); }
   @keyframes blinkfast { 0%,100% { opacity: 1; } 50% { opacity: .2; } }

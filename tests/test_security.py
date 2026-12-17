@@ -92,7 +92,7 @@ class PageHeadersTest(unittest.TestCase):
         return response.status
 
     def test_only_the_macs_own_names_are_answered(self):
-        for host in ("192.168.1.20:8765", "localhost:8765", "127.0.0.1", "[::1]:8765", "arad.local:8765"):
+        for host in ("192.168.1.20:8765", "localhost:8765", "127.0.0.1", "[::1]:8765", "desk-mac.local:8765"):
             self.assertEqual(self.get_as(host), 200, host)
         # a page that points its own domain at the Mac (DNS rebinding)
         for host in ("evil.example:8765", "evil.example", "local:8765", ".local", ""):

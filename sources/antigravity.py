@@ -116,7 +116,7 @@ def start():
     global _history
     state_path = os.path.join(os.path.expanduser("~"), ".agent-terrarium", "state.json")
     try:
-        with open(state_path) as f:
+        with open(state_path, encoding="utf-8") as f:
             prev = (json.load(f).get("antigravity") or {}).get("history") or []
         now = time.time()
         _history = [h for h in prev if isinstance(h, list) and len(h) == 3 and

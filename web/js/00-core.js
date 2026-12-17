@@ -14,7 +14,7 @@
     let pointerStart = null;
     let wheelAt = 0;          // the last wheel event that could turn a page
 
-    // widget({ id, name, sizes, on, needs, render(el, data, size) })
+    // widget({ id, name, sizes, on, needs, shows, render(el, data, size) })
     function widget(def) {
       const sizes = (def.sizes || []).filter((s) => s === "s" || s === "m" || s === "l");
       if (!def.id || !def.name || !sizes.length || typeof def.render !== "function") {
@@ -22,7 +22,8 @@
         return;
       }
       const w = { id: String(def.id), name: String(def.name), sizes, on: def.on !== false,
-                  needs: def.needs || null, render: def.render };
+                  needs: def.needs || null, render: def.render,
+                  shows: typeof def.shows === "function" ? def.shows : null };
       const i = registry.findIndex((x) => x.id === w.id);
       if (i >= 0) registry[i] = w; else registry.push(w);
       schedule();
@@ -36,8 +37,11 @@
       for (const k of w.needs.split(".")) d = d == null ? d : d[k];
       return d == null ? null : d;
     }
-    // A widget whose data is missing is left out of the grid.
-    function available(w) { return !w.needs || dataFor(w) != null; }
+    // A widget whose data is missing, or whose shows(state) says no, is left out
+    // of the grid.
+    function available(w) {
+      return (!w.needs || dataFor(w) != null) && (!w.shows || !!w.shows(state));
+    }
 
     function update(data, home) {
       state = data;
@@ -70,9 +74,15 @@
       if (!onHome) return;
       const kind = grid.kindFor(innerWidth);
       const shown = registry.filter(available);
+      grid.showing(shown.map((w) => w.id));
       const items = grid.resolve(grid.load(kind), shown);
       const g = grid.GRIDS[kind];
       const out = grid.place(items, g);
+      // the default layout, packed, uses fewer columns: the grid narrows to
+      // them so the cards sit in the middle. Edit mode keeps every column.
+      const narrowed = kind === "wide" && !root.classList.contains("editing") && grid.isDefault(kind);
+      if (narrowed) root.style.setProperty("--cols", Math.max(1, grid.span(out.placed)));
+      else root.style.removeProperty("--cols");
 
       if (pageKind !== kind) {
         pageKind = kind;

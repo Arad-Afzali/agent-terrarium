@@ -1,6 +1,6 @@
 """What is playing in Music or Spotify on the Mac, via AppleScript.
 Off until `set-nowplaying on`. Only asks apps that are already running, so it
-never launches Music or Spotify."""
+never launches Music or Spotify. Not on Windows yet: there it gives None."""
 
 import os
 import subprocess
@@ -77,7 +77,7 @@ def query_app(app, run=None, now=None):
 
 def read(config, run=None, now=None):
     """Now playing dict, or None when the widget is off."""
-    if not config.get("nowplaying"):
+    if not config.get("nowplaying") or os.name == "nt":
         return None
     apps = running_apps(run=run)
     paused = None

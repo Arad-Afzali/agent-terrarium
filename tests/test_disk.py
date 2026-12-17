@@ -30,6 +30,7 @@ class DiskTest(unittest.TestCase):
         self.assertEqual(disk.parse(st, now=10)["pct"], 75)
         self.assertIsNone(disk.parse(stat(blocks=0, bavail=0)))
 
+    @unittest.skipIf(os.name == "nt", "no statvfs on Windows")
     def test_read_mocks_statvfs_and_handles_failure(self):
         st = stat(blocks=1000, bavail=100, frsize=1000)
         with mock.patch("os.statvfs", return_value=st) as m:

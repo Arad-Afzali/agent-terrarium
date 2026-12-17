@@ -277,3 +277,40 @@ test("a swap still works when some switched-on widget has no room on the full gr
   const a = g.move(full, "clock", { page: 0, col: 3, row: 0 }, defs, WIDE);
   assert.deepStrictEqual([a.cells.clock.col, a.cells.weather.col], [3, 2]);
 });
+
+// When some of the default cards have no data (on Windows, Claude until usage
+// arrives), the default layout packs the rest with no holes.
+const PC = ["clock", "mac", "break", "battery", "agents"];
+function packed(kind, shown) {
+  const layout = g.defaultLayout(kind, shown);
+  const widgets = shown.map((id) => ({ id, sizes: [g.DEFAULTS[kind].find((d) => d[0] === id)[1]], on: true }));
+  return g.place(g.resolve(layout, widgets), g.GRIDS[kind]);
+}
+
+test("default layout packs the cards there are when some defaults are missing", () => {
+  const out = packed("wide", PC);
+  assert.deepStrictEqual(picture(out, WIDE, 0, LETTERS), ["AAC...", "AAB...", "MMT..."]);
+  assert.strictEqual(g.span(out.placed), 3);
+});
+
+test("default layout packs pages on a phone too", () => {
+  const out = packed("narrow", PC);
+  assert.deepStrictEqual(picture(out, NARROW, 0, LETTERS), ["AA", "AA", "MM"]);
+  assert.deepStrictEqual(picture(out, NARROW, 1, LETTERS), ["C.", "B.", "T."]);
+});
+
+test("default layout keeps the design when every default card is there", () => {
+  const all = g.DEFAULTS.wide.map((d) => d[0]);
+  assert.deepStrictEqual(g.defaultLayout("wide", all), g.defaultLayout("wide"));
+});
+
+test("load packs only the default; a saved layout stays as it was", () => {
+  const mem = { v: {}, getItem(k) { return this.v[k] || null; }, setItem(k, x) { this.v[k] = x; } };
+  assert.deepStrictEqual(g.load("wide", mem, PC), g.defaultLayout("wide", PC));
+  const mine = g.defaultLayout("wide");
+  g.save("wide", mine, mem);
+  assert.deepStrictEqual(g.load("wide", mem, PC), mine);
+  assert.strictEqual(g.isDefault("wide", mem), false);
+  g.reset("wide", mem);
+  assert.strictEqual(g.isDefault("wide", mem), true);
+});

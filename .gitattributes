@@ -1,0 +1,5 @@
+# keep LF on every system: the page builder and the served page expect it,
+# and Git on Windows would otherwise check files out with CRLF
+* text=auto eol=lf
+# calendar files keep their CRLF lines, as iCal has them
+*.ics -text

@@ -37,6 +37,7 @@ class ParseTest(unittest.TestCase):
         })
 
 
+@unittest.skipIf(os.name == "nt", "Now playing reads Music and Spotify on a Mac only")
 class ReadTest(unittest.TestCase):
     def test_off_does_not_call_subprocess(self):
         with mock.patch("subprocess.run") as run:

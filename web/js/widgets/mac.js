@@ -17,7 +17,11 @@
       if (lost || !mac.t || now - mac.t * 1000 > OLD_AFTER) return "old";
       return "ok";
     }
-    const api = { swapNote, freshness };
+    // the server runs on a Mac or, sent as host "pc", on Windows
+    function label(data) { return data && data.host === "pc" ? "PC" : "Mac"; }
+    // Windows gives no GPU or heat reading, so a PC shows CPU and memory only
+    function hidden(data, k) { return !!data && data.host === "pc" && (k === "gpu" || k === "heat"); }
+    const api = { swapNote, freshness, label, hidden };
     if (typeof module !== "undefined") module.exports = api;
     return api;
   })();
@@ -46,6 +50,7 @@
       render(el, data, size) {
         if (!el.firstChild) macBuild(el);
         const m = data && data.mac;
+        el.querySelector(".lab").textContent = MacMath.label(data);
         const state = MacMath.freshness(m, Date.now(), lostMac());
         el.dataset.state = state;
         el.dataset.size = size;
@@ -57,7 +62,7 @@
         const small = size === "s";
         const g = {};
         rows.childNodes.forEach((d) => { g[d.dataset.g] = d; });
-        for (const k in g) g[k].hidden = !gaugeOn(k) || (small && (k === "gpu" || k === "heat"));
+        for (const k in g) g[k].hidden = !gaugeOn(k) || (small && (k === "gpu" || k === "heat")) || MacMath.hidden(data, k);
         if (!m) {
           for (const k of ["cpu", "gpu", "mem"]) { g[k].show(0); g[k].num.textContent = "-"; }
           g.heat.show(0); g.heat.word.textContent = "-";

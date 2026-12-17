@@ -1,7 +1,9 @@
-"""The Mac's battery, from `pmset -g batt`.
-A Mac without a battery (a desktop) has no battery line, so read() gives None
-and the Battery tile stays away."""
+"""The Mac's battery, from `pmset -g batt`; on Windows, from GetSystemPowerStatus.
+A computer without a battery (a desktop) gives None, and the Battery tile
+stays away."""
 
+import ctypes
+import os
 import re
 import subprocess
 import time
@@ -43,7 +45,37 @@ def parse(text):
     return None
 
 
+def parse_windows(ac, flag, pct, secs):
+    """GetSystemPowerStatus's fields as parse() gives them, or None with no
+    battery. Windows tells no time to full, so charging has no estimate."""
+    if flag == 255 or flag & 128 or pct > 100:
+        return None
+    if ac == 1:
+        state = "charging" if flag & 8 else "charged" if pct >= 100 else "plugged"
+        return {"pct": pct, "state": state, "mins": None}
+    mins = secs // 60 if 0 < secs < 0xFFFFFFFF else None
+    return {"pct": pct, "state": "battery", "mins": mins or None}
+
+
+class PowerStatus(ctypes.Structure):
+    _fields_ = [("ACLineStatus", ctypes.c_ubyte), ("BatteryFlag", ctypes.c_ubyte),
+                ("BatteryLifePercent", ctypes.c_ubyte), ("SystemStatusFlag", ctypes.c_ubyte),
+                ("BatteryLifeTime", ctypes.c_uint32), ("BatteryFullLifeTime", ctypes.c_uint32)]
+
+
+def read_windows():
+    st = PowerStatus()
+    if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(st)):
+        return None
+    return parse_windows(st.ACLineStatus, st.BatteryFlag, st.BatteryLifePercent, st.BatteryLifeTime)
+
+
 def read(config):
+    if os.name == "nt":
+        found = read_windows()
+        if found:
+            found["t"] = time.time()
+        return found
     out = subprocess.run(["pmset", "-g", "batt"], capture_output=True, timeout=5).stdout
     found = parse(out.decode("utf-8", "replace"))
     if found:

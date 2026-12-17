@@ -45,7 +45,15 @@
       return "At this pace the session runs out around " + fmt(eta * 1000) + ", " + gap + " before it resets.";
     }
 
-    const api = { arcDash, paceMark, freshness, forecastLine, OLD_AFTER };
+    // Whether the Claude tile shows. On a PC it waits for usage: Windows' desktop
+    // app gives none, only Claude Code in a terminal does, so it may never fill.
+    function shown(state) {
+      if (!state || state.host !== "pc") return true;
+      const usage = state.usage;
+      return !!(usage && (usage.five_hour || usage.seven_day));
+    }
+
+    const api = { arcDash, paceMark, freshness, forecastLine, shown, OLD_AFTER };
     if (typeof module !== "undefined") module.exports = api;
     if (typeof Terrarium === "undefined") return;
 
@@ -123,6 +131,7 @@
         name: opts.name,
         sizes: ["l", "m"],
         needs: opts.needs || null,
+        shows: opts.shows || null,
         render(el, raw, size) {
           if (!el._u || el._u.lab.parentNode !== el) el._u = build(el, opts.name);
           el.classList.add("w-usage");
@@ -177,6 +186,7 @@
       id: "usage",
       name: "Claude",
       emptyNote: "no usage yet · send Claude a message",
+      shows: shown,
       unpack(state) {
         return {
           usage: state && state.usage,

@@ -30,14 +30,58 @@
 
     // A layout: the order widgets are placed in, each one's saved cell and
     // size, and which are hidden (anything not listed there follows its `on`).
-    function defaultLayout(kind) {
+    // `shown`, the ids that have data now, is optional: when some of the
+    // design's cards are missing (Claude on Windows until usage arrives, or no
+    // calendar), the ones there are packed instead, so no holes are left.
+    function defaultLayout(kind, shown) {
       const l = { order: [], cells: {}, sizes: {}, hidden: {} };
-      DEFAULTS[kind].forEach(([id, size, page, col, row]) => {
+      const rows = DEFAULTS[kind];
+      const missing = Array.isArray(shown) && rows.some(([id]) => shown.indexOf(id) < 0);
+      if (!missing) {
+        rows.forEach(([id, size, page, col, row]) => {
+          l.order.push(id);
+          l.sizes[id] = size;
+          l.cells[id] = { page, col, row };
+        });
+        return l;
+      }
+      // biggest first, each into the first free spot reading down each column,
+      // left to right, page by page; the design's order breaks ties
+      const grid = GRIDS[kind];
+      const area = (size) => SIZES[size][0] * SIZES[size][1];
+      const kept = rows.filter(([id]) => shown.indexOf(id) >= 0)
+        .sort((a, b) => area(b[1]) - area(a[1]) || rows.indexOf(a) - rows.indexOf(b));
+      const taken = {};
+      const free = (page, col, row, w, h) => {
+        if (col + w > grid.cols || row + h > grid.rows) return false;
+        for (let c = col; c < col + w; c++) for (let r = row; r < row + h; r++) if (taken[page + ":" + c + ":" + r]) return false;
+        return true;
+      };
+      kept.forEach(([id, size]) => {
+        const [w, h] = SIZES[size];
         l.order.push(id);
         l.sizes[id] = size;
-        l.cells[id] = { page, col, row };
+        for (let page = 0; page < grid.pages; page++) {
+          for (let col = 0; col < grid.cols; col++) {
+            for (let row = 0; row < grid.rows; row++) {
+              if (l.cells[id] || !free(page, col, row, w, h)) continue;
+              l.cells[id] = { page, col, row };
+              for (let c = col; c < col + w; c++) for (let r = row; r < row + h; r++) taken[page + ":" + c + ":" + r] = true;
+            }
+          }
+        }
+      });
+      rows.forEach(([id, size]) => {
+        if (l.order.indexOf(id) >= 0) return;
+        l.order.push(id);
+        l.sizes[id] = size;
       });
       return l;
+    }
+
+    // How many columns the placed widgets reach across.
+    function span(placed) {
+      return placed.reduce((n, p) => Math.max(n, p.col + (SIZES[p.size] || SIZES.s)[0]), 0);
     }
 
     // Widgets in placement order, ready for place(). `widgets` is a list of
@@ -264,7 +308,15 @@
     function saved(storage) {
       try { return JSON.parse((storage || store()).getItem(KEY)) || {}; } catch (e) { return {}; }
     }
-    function load(kind, storage) { return sanitize(saved(storage)[kind]) || defaultLayout(kind); }
+    // The ids that have data now, as the page last drew them: load() packs the
+    // default layout around the cards that are missing (see defaultLayout).
+    let present = null;
+    function showing(ids) { present = Array.isArray(ids) ? ids.slice() : null; }
+    function load(kind, storage, shown) {
+      return sanitize(saved(storage)[kind]) || defaultLayout(kind, shown || present);
+    }
+    // Nothing saved for this kind of screen: the page shows the default layout.
+    function isDefault(kind, storage) { return !sanitize(saved(storage)[kind]); }
     function save(kind, layout, storage) {
       const s = storage || store();
       if (!s) return;
@@ -304,7 +356,7 @@
       return Math.max(0, Math.min(current + (dx < 0 ? 1 : -1), count - 1));
     }
 
-    const api = { SIZES, GRIDS, DEFAULTS, kindFor, defaultLayout, resolve, place, sanitize, load, save, reset, page, savePage, gesturePage, swap,
+    const api = { SIZES, GRIDS, DEFAULTS, kindFor, defaultLayout, span, showing, isDefault, resolve, place, sanitize, load, save, reset, page, savePage, gesturePage, swap,
                   move, resize, hide, add, reorder };
     if (typeof module !== "undefined") module.exports = api;
     if (typeof Terrarium !== "undefined") Terrarium.grid = api;

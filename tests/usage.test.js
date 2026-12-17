@@ -42,3 +42,14 @@ test("forecastLine only when the limit comes before the reset", () => {
     "At this pace the session runs out around 16:40, 49 min before it resets.");
   assert.ok(u.forecastLine(1000 - 125 * 60, 1000, fmt).includes("2h 5m before"));
 });
+
+test("shown: hidden on a PC until usage arrives, always on a Mac", () => {
+  // Windows' desktop app gives no usage, so an empty card would never fill
+  assert.strictEqual(u.shown({ host: "pc", usage: {} }), false);
+  assert.strictEqual(u.shown({ host: "pc" }), false);
+  assert.strictEqual(u.shown({ host: "pc", usage: { five_hour: { pct: 1 } } }), true);
+  assert.strictEqual(u.shown({ host: "pc", usage: { seven_day: { pct: 1 } } }), true);
+  assert.strictEqual(u.shown({ host: "mac", usage: {} }), true);
+  assert.strictEqual(u.shown({ usage: {} }), true);
+  assert.strictEqual(u.shown(null), true);
+});

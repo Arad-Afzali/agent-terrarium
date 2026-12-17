@@ -19,6 +19,7 @@ to open a terminal to check.
 - **Usage meter** for the 5-hour session and the week, with reset times
 - **Widgets** you can move, resize and turn off, or [write yourself](#make-your-own-widget)
 - Runs on your own Mac, and optionally your own **Cloudflare** account behind a login
+- Runs on **Windows** too ([more](#windows))
 - No API key, no account, no tracking. MIT licensed.
 
 ## Contents
@@ -32,6 +33,7 @@ to open a terminal to check.
 - [Screenshots](#screenshots)
 - [How it works](#how-it-works)
 - [Install](#install)
+- [Windows](#windows)
 - [Open it on the phone or tablet](#open-it-on-the-phone-or-tablet)
 - [From anywhere: Cloudflare](#from-anywhere-cloudflare)
 - [Weather](#weather)
@@ -41,7 +43,7 @@ to open a terminal to check.
 - [Security](#security)
 - [Uninstall](#uninstall)
 - [Files](#files)
-- [Help wanted: Codex and Windows](#help-wanted-codex-and-windows)
+- [Help wanted: Codex](#help-wanted-codex)
 
 ## What you see
 
@@ -322,6 +324,42 @@ code.
 
 It stops if you already have a status line of your own.
 
+## Windows
+
+It runs on Windows 10 and 11 as well, with Python 3 from
+[python.org](https://www.python.org/downloads/windows/) (no admin rights
+needed). In PowerShell:
+
+```
+git clone https://github.com/Arad-Afzali/agent-terrarium.git
+cd agent-terrarium
+python agent_terrarium.py install
+```
+
+Install does the same as on the Mac, with two differences: the server starts
+at every login from your user's Run key (it shows as *Agent Terrarium* under
+Task Manager, *Startup apps*), and the hooks call Python by a path that Git
+Bash, cmd and PowerShell all read the same. The first time the server starts,
+Windows may ask whether Python may use the network: allow it on *Private
+networks*, or the phone can't reach it over Wi-Fi.
+
+Everywhere else this README says `/usr/bin/python3`, type `python`. All of it
+works the same, apart from these widgets:
+
+- **The gauges** are called *PC* and show CPU and memory. Windows has no GPU,
+  heat or swap reading to give.
+- **Battery** shows on a laptop; a desktop has none, as on a Mac.
+- **Disk** shows the system drive, usually `C:`.
+- **Now playing** isn't on Windows yet.
+- **The Claude card** stays hidden until there is usage to show. Usage
+  comes only from Claude Code in a terminal (`claude`), through its status
+  line: the desktop app runs no status line, and on Windows it keeps its web
+  cache locked. If you use only the desktop app, the card never appears.
+  Send one message in a terminal session and it shows up.
+
+`python agent_terrarium.py uninstall` takes everything out again, the Run
+key included.
+
 ## Open it on the phone or tablet
 
 ```
@@ -487,26 +525,20 @@ job out again. Other hooks stay as they are.
 - `examples/widgets/todo/`: an example widget of your own
 - `worker/`: the two Cloudflare Workers; `worker/csp.mjs` holds the page's Content Security Policy
 - `tools/build_page.py`: builds `index.html` from `web/`; `tools/demo_server.py` serves the page with demo data
-- `tests/`: `node --test tests/` and `/usr/bin/python3 -m unittest discover tests`
+- `tests/`: `node --test tests/*.test.js` and `/usr/bin/python3 -m unittest discover tests`
 - `docs/v2/`: the v2 plan, the widget contract and the security notes
 - `~/.agent-terrarium/log.txt`: what the script heard, for checking it works
 
-## Help wanted: Codex and Windows
+## Help wanted: Codex
 
-Two things are not here yet. If you'd like to add either, a pull request is
-very welcome, and I'd be thankful.
+One thing is not here yet. If you'd like to add it, a pull request is very
+welcome, and I'd be thankful.
 
 - **Codex.** OpenAI's Codex CLI has no pets yet. It would need the same as
   Antigravity got: something that turns its events into `agent_terrarium.py`
   hook calls (working, tool, done, subagents), plus an install step that adds
   and removes only our entry. `cmd_agy_hook` and `agy_event` in
   `agent_terrarium.py` show how Antigravity does it.
-- **Windows.** It runs on macOS only. The server and the page are plain
-  Python and HTML, but install uses launchd, and some readers in `sources/`
-  use macOS commands (`memory_pressure`, `pmset`, `ioreg` and the like). A
-  Windows port would need a Task Scheduler (or startup) install and Windows
-  versions of those readers, or a way to leave a widget out when there is no
-  reader for it.
 
 ## Licence
 

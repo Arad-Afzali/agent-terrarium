@@ -1,9 +1,11 @@
 """The Mac's CPU, GPU and heat.
 All three come from macOS without admin rights: CPU time from the kernel's
 counters, GPU use from the graphics driver (ioreg), and the heat level that
-macOS itself uses to slow things down (0 normal, 1 warm, 2 hot, 3+ very hot)."""
+macOS itself uses to slow things down (0 normal, 1 warm, 2 hot, 3+ very hot).
+On Windows it reads CPU and memory only; GPU, heat and swap go as None."""
 
 import ctypes
+import os
 import re
 import subprocess
 import time
@@ -75,8 +77,50 @@ def swap_moves():
     return sum(int(x) for x in found) if len(found) == 2 else None
 
 
+def cpu_share(last, now):
+    """Windows: percent of CPU busy between two (idle, kernel, user) readings
+    of GetSystemTimes, rounded to 5. Kernel time includes idle time."""
+    idle, kernel, user = (n - l for n, l in zip(now, last))
+    total = kernel + user
+    return round(100 * (total - idle) / total / 5) * 5 if total > 0 else 0
+
+
+def win_cpu_times():
+    from ctypes import wintypes
+    idle, kernel, user = wintypes.FILETIME(), wintypes.FILETIME(), wintypes.FILETIME()
+    ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user))
+    return tuple((t.dwHighDateTime << 32) | t.dwLowDateTime for t in (idle, kernel, user))
+
+
+class MemoryStatus(ctypes.Structure):
+    _fields_ = [("dwLength", ctypes.c_uint32), ("dwMemoryLoad", ctypes.c_uint32)] + \
+               [(n, ctypes.c_uint64) for n in ("ullTotalPhys", "ullAvailPhys", "ullTotalPageFile",
+                                               "ullAvailPageFile", "ullTotalVirtual", "ullAvailVirtual",
+                                               "ullAvailExtendedVirtual")]
+
+
+def win_memory():
+    """Windows' own memory load (percent in use), rounded to 5."""
+    st = MemoryStatus()
+    st.dwLength = ctypes.sizeof(MemoryStatus)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
+        return None
+    return round(st.dwMemoryLoad / 5) * 5
+
+
+def read_windows():
+    now = win_cpu_times()
+    cpu = cpu_share(_s["last"], now)
+    _s["last"] = now
+    return {"cpu": cpu, "gpu": None, "heat": None, "mem": win_memory(), "squeeze": 0,
+            "swap": None, "swapping": False, "t": time.time()}
+
+
 def start():
     """Called once, before the first read: takes the first CPU and swap counts."""
+    if os.name == "nt":
+        _s.update(win=True, last=win_cpu_times())
+        return
     libc = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
     host = libc.mach_host_self()
     token = ctypes.c_int()
@@ -85,6 +129,8 @@ def start():
 
 
 def read(config):
+    if _s.get("win"):
+        return read_windows()
     libc, host, token = _s["libc"], _s["host"], _s["token"]
     ticks = cpu_ticks(libc, host)
     last = _s["last"]

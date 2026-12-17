@@ -42,3 +42,10 @@ test("pending settings are retained until acknowledged", async () => {
   const pending = enqueueSetting(first, { key: "nowplaying", value: false }, "two");
   assert.deepEqual(acknowledgeSettings(pending, ["one"]), [{ id: "two", key: "nowplaying", value: false }]);
 });
+
+test("the live connection checks the origin, as settings and place do", () => {
+  const source = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "worker", "index.js"), "utf8");
+  const live = source.split('url.pathname === "/live"')[1].split("url.pathname ===")[0];
+  assert.match(live, /if \(!sameOrigin\(request\)\) return new Response\("same-origin only", \{ status: 403 \}\);/);
+  assert.ok(live.indexOf("sameOrigin") < live.indexOf("room.fetch"));
+});

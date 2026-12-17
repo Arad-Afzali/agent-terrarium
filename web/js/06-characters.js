@@ -102,6 +102,12 @@
     const h = max === r ? (g - b) / d : max === g ? 2 + (b - r) / d : 4 + (r - g) / d;
     return Math.round((h * 60 + 360) % 360);
   }
+  // two eyes of four plain numbers each; they go into SVG markup, so nothing else gets in
+  function cleanEyes(eyes) {
+    const ok = Array.isArray(eyes) && eyes.length === 2 && eyes.every((e) =>
+      Array.isArray(e) && e.length === 4 && e.every((n) => typeof n === "number" && Number.isFinite(n)));
+    return ok ? eyes.map((e) => e.slice()) : [[5, 3, 1, 2], [10, 3, 1, 2]];
+  }
   let customText = null;
   function setCustom(c) {
     const text = c ? JSON.stringify(c) : "";
@@ -113,7 +119,7 @@
       const color = /^#[0-9a-f]{6}$/i.test(c.color || "") ? c.color : "#e8c468";
       KINDS.custom = {
         name: c.name, color, hue: hueOf(color), robot: !!c.robot, arms: !!c.arms || art.includes("armL"), solid: !!c.solid,
-        eyes: c.eyes || [[5, 3, 1, 2], [10, 3, 1, 2]],
+        eyes: cleanEyes(c.eyes),
         art: (c.solid ? art : pieces(art)) +
           (art.includes("armL") ? "" : NO_ARMS),
       };

@@ -52,6 +52,7 @@ import base64
 import fcntl
 import hashlib
 import hmac
+import ipaddress
 import json
 import math
 import os
@@ -138,10 +139,18 @@ def read_state():
         return empty_state()
 
 
+def make_data_dir():
+    """~/.agent-terrarium, readable by you only: it holds your chats, calendar,
+    key and backups of your settings."""
+    os.makedirs(DATA_DIR, mode=0o700, exist_ok=True)
+    if os.stat(DATA_DIR).st_mode & 0o077:
+        os.chmod(DATA_DIR, 0o700)
+
+
 def change_state(change):
     """Read the state, let `change` edit it, and save it, all under a lock
     (several hooks can run at the same time)."""
-    os.makedirs(DATA_DIR, exist_ok=True)
+    make_data_dir()
     with open(os.path.join(DATA_DIR, "state.lock"), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         state = read_state()
@@ -155,7 +164,7 @@ def change_state(change):
 
 def log(text):
     try:
-        os.makedirs(DATA_DIR, exist_ok=True)
+        make_data_dir()
         log_file = os.path.join(DATA_DIR, "log.txt")
         with open(log_file, "a") as f:
             f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + text + "\n")
@@ -182,7 +191,17 @@ def window(limits, name):
     w = limits.get(name)
     if not isinstance(w, dict) or "used_percentage" not in w:
         return None
-    return {"pct": float(w["used_percentage"]), "resets": w.get("resets_at")}
+    # only plain numbers get in: one odd value would break the page and the push later
+    try:
+        pct = float(w["used_percentage"])
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(pct):
+        return None
+    resets = w.get("resets_at")
+    if isinstance(resets, bool) or not isinstance(resets, (int, float)) or not math.isfinite(resets):
+        resets = None
+    return {"pct": pct, "resets": resets}
 
 
 def save_usage(state, five, week, now):
@@ -862,7 +881,7 @@ def view():
     for name in ("five_hour", "seven_day"):
         w = usage.get(name)
         # once a window has reset, it starts again from zero
-        if w and w.get("resets") and w["resets"] < now:
+        if isinstance(w, dict) and isinstance(w.get("resets"), (int, float)) and w["resets"] < now:
             usage[name] = {"pct": 0, "resets": None}
 
     antigravity = state.get("antigravity")
@@ -1010,6 +1029,24 @@ class Handler(BaseHTTPRequestHandler):
         given = (query.get("key") or [""])[0]
         return hmac.compare_digest(given.encode("utf-8"), self.server.key.encode("utf-8"))
 
+    def host_ok(self):
+        """Only the Mac's own names: an IP address, localhost, or a .local name.
+        A web page that points its own domain at this Mac (DNS rebinding) is
+        turned away, because its domain is none of these."""
+        host = self.headers.get("Host", "")
+        if host.startswith("["):
+            name = host[1:].split("]")[0]
+        else:
+            name = host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+        name = name.lower().rstrip(".")
+        if name == "localhost" or (name.endswith(".local") and len(name) > 6):
+            return True
+        try:
+            ipaddress.ip_address(name)
+            return True
+        except ValueError:
+            return False
+
     def same_origin(self):
         site = self.headers.get("Sec-Fetch-Site")
         if site and site != "same-origin":
@@ -1021,6 +1058,9 @@ class Handler(BaseHTTPRequestHandler):
         return site == "same-origin"
 
     def do_GET(self):
+        if not self.host_ok():
+            self.send_error(404)
+            return
         url = urlparse(self.path)
         query = parse_qs(url.query)
         if not self.key_ok(query):
@@ -1063,6 +1103,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
+        if not self.host_ok():
+            self.send_error(404)
+            return
         url = urlparse(self.path)
         query = parse_qs(url.query)
         if not self.key_ok(query):
@@ -1193,7 +1236,15 @@ def cmd_push_loop(worker):
     last_error = 0
     settings_ack = []
     while True:
-        data = view()
+        try:
+            data = view()
+        except Exception as e:
+            # a bad state must not stop the push for good: log it and try again
+            if time.time() - last_error > 300:
+                log("view failed: %s" % e)
+                last_error = time.time()
+            time.sleep(1)
+            continue
         data_no_time = dict(data, now=0)
         if data_no_time != last_sent or time.time() - last_time > HEARTBEAT:
             try:
@@ -1672,7 +1723,7 @@ def cmd_run():
 
 
 def cmd_set_worker(url):
-    os.makedirs(DATA_DIR, exist_ok=True)
+    make_data_dir()
     token = secrets.token_urlsafe(32)
     # give the Worker the same token (wrangler reads it from stdin)
     subprocess.run(["wrangler", "secret", "put", "PUSH_TOKEN", "-c", "push.toml"], input=token.encode(),
@@ -1738,7 +1789,7 @@ def cmd_set_character(source):
         sys.exit("That is not a character file: it is not valid JSON.")
     if not character:
         sys.exit("That is not a character file: it needs an \"art\" drawing. See \"Your own character\" in the README.")
-    os.makedirs(DATA_DIR, exist_ok=True)
+    make_data_dir()
     if os.path.exists(CHARACTER_FILE):
         shutil.copyfile(CHARACTER_FILE, backup)
     with open(CHARACTER_FILE, "w") as f:
@@ -1787,7 +1838,7 @@ def cmd_set_weather(name, lat, lon):
 def save_config(config):
     if not isinstance(config, dict):
         raise TypeError("config must be an object")
-    os.makedirs(DATA_DIR, exist_ok=True)
+    make_data_dir()
     with open(CONFIG_FILE, "w") as f:
         json.dump(config, f)
     os.chmod(CONFIG_FILE, 0o600)   # it may hold the calendar's secret address
@@ -1996,6 +2047,8 @@ def write_agy_hooks(hooks):
     with open(tmp, "w") as f:
         json.dump(hooks, f, indent=2)
         f.write("\n")
+    if os.path.exists(AGY_HOOKS):
+        shutil.copymode(AGY_HOOKS, tmp)   # keep the file as private as it was
     os.replace(tmp, AGY_HOOKS)
 
 
@@ -2010,6 +2063,7 @@ def install_agy_hooks():
         return "Antigravity hooks left alone (%s)." % e
     if os.path.exists(AGY_HOOKS):
         shutil.copy(AGY_HOOKS, os.path.join(DATA_DIR, "agy-hooks.backup.json"))
+        os.chmod(os.path.join(DATA_DIR, "agy-hooks.backup.json"), 0o600)
     hooks[AGY_NAME] = agy_hooks_entry()
     write_agy_hooks(hooks)
     return "Antigravity hooks updated (%s)." % AGY_HOOKS
@@ -2036,6 +2090,8 @@ def save_settings(settings):
     with open(tmp, "w") as f:
         json.dump(settings, f, indent=2)
         f.write("\n")
+    if os.path.exists(SETTINGS):
+        shutil.copymode(SETTINGS, tmp)   # keep the file as private as it was
     os.replace(tmp, SETTINGS)
 
 
@@ -2056,11 +2112,10 @@ def remove_ours(settings):
 
 
 def cmd_install():
-    os.makedirs(DATA_DIR, exist_ok=True)
+    make_data_dir()
     if not os.path.exists(KEY_FILE):
-        with open(KEY_FILE, "w") as f:
+        with os.fdopen(os.open(KEY_FILE, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
             f.write(secrets.token_urlsafe(12))
-        os.chmod(KEY_FILE, 0o600)
 
     settings = load_settings()
     status = settings.get("statusLine")
@@ -2076,9 +2131,10 @@ def cmd_install():
 
     backup = os.path.join(DATA_DIR, "settings.backup-%d.json" % int(time.time()))
     shutil.copy(SETTINGS, backup)
+    os.chmod(backup, 0o600)
     # keep only the last few backups, one is made on every install
     old = sorted(f for f in os.listdir(DATA_DIR) if re.fullmatch(r"settings\.backup-\d+\.json", f))
-    for f in old[:-5]:
+    for f in old[:-3]:
         os.remove(os.path.join(DATA_DIR, f))
 
     remove_ours(settings)

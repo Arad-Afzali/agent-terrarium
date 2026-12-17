@@ -45,6 +45,8 @@ export default {
     }
     if (url.pathname === "/live") {
       if (request.headers.get("Upgrade") !== "websocket") return new Response("websocket only", { status: 426 });
+      // the login cookie alone is not enough: another site must not open this
+      if (!sameOrigin(request)) return new Response("same-origin only", { status: 403 });
       return room.fetch(request);
     }
     if (url.pathname === "/settings") {

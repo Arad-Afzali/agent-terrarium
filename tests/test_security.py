@@ -81,6 +81,23 @@ class PageHeadersTest(unittest.TestCase):
     def test_no_page_without_the_key(self):
         self.assertEqual(self.get("/").status, 404)
 
+    def get_as(self, host):
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=3)
+        conn.putrequest("GET", "/?key=page-secret", skip_host=True)
+        conn.putheader("Host", host)
+        conn.endheaders()
+        response = conn.getresponse()
+        response.read()
+        conn.close()
+        return response.status
+
+    def test_only_the_macs_own_names_are_answered(self):
+        for host in ("192.168.1.20:8765", "localhost:8765", "127.0.0.1", "[::1]:8765", "arad.local:8765"):
+            self.assertEqual(self.get_as(host), 200, host)
+        # a page that points its own domain at the Mac (DNS rebinding)
+        for host in ("evil.example:8765", "evil.example", "local:8765", ".local", ""):
+            self.assertEqual(self.get_as(host), 404, host)
+
 
 class SettingsCannotReachFilesOrProgramsTest(unittest.TestCase):
     def setUp(self):
@@ -103,3 +120,29 @@ class SettingsCannotReachFilesOrProgramsTest(unittest.TestCase):
         for key in ("character", "widgets", "command", "add-widget", "worker", "key", "hooks", "install"):
             with self.assertRaises(ValueError, msg=key):
                 at.apply_setting(key, "x")
+
+
+class UsageNumbersTest(unittest.TestCase):
+    def test_only_plain_numbers_get_into_a_usage_window(self):
+        ok = at.window({"five_hour": {"used_percentage": 42, "resets_at": 1797500000}}, "five_hour")
+        self.assertEqual(ok, {"pct": 42.0, "resets": 1797500000})
+        self.assertIsNone(at.window({"w": {"used_percentage": "lots"}}, "w"))
+        self.assertIsNone(at.window({"w": {"used_percentage": float("nan")}}, "w"))
+        self.assertIsNone(at.window({"w": {"used_percentage": float("inf")}}, "w"))
+        self.assertIsNone(at.window({"w": {"used_percentage": 5, "resets_at": "soon"}}, "w")["resets"])
+        self.assertIsNone(at.window({"w": {"used_percentage": 5, "resets_at": True}}, "w")["resets"])
+
+
+class DataFolderTest(unittest.TestCase):
+    def test_the_data_folder_is_yours_only(self):
+        with tempfile.TemporaryDirectory() as temp:
+            old = at.DATA_DIR
+            at.DATA_DIR = os.path.join(temp, "data")
+            try:
+                at.make_data_dir()
+                self.assertEqual(os.stat(at.DATA_DIR).st_mode & 0o777, 0o700)
+                os.chmod(at.DATA_DIR, 0o755)   # an older install left it open
+                at.make_data_dir()
+                self.assertEqual(os.stat(at.DATA_DIR).st_mode & 0o777, 0o700)
+            finally:
+                at.DATA_DIR = old

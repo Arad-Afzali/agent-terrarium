@@ -142,7 +142,7 @@ With OLED care on, also:
 - **Slow orbit.** The whole screen moves along a circle 4 px wide, one lap an
   hour: about one pixel every two minutes, too slow to see, but no edge or
   letter sits on the same pixels for long. It replaces v1's minute jumps. Whole pixels only, and
-  only with OLED care on (Arad, 2026-12-17): an LCD tablet cannot burn in.
+  only with OLED care on (2026-12-17): an LCD tablet cannot burn in.
 - **Bright fills calm down.** The amber *needs you* row and the cream one-chat
   card are full colour when they appear, and after 3 minutes turn into a
   tinted background with coloured text: same place, same layout, a fraction

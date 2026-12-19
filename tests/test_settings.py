@@ -78,6 +78,22 @@ class ApplySettingTest(unittest.TestCase):
         from sources import calendar
         self.assertNotIn(secret, json.dumps(at.config_view()))
 
+    def test_weather_setting_wakes_weather_and_air_sources(self):
+        at.SOURCE_WAKE["weather"].clear()
+        at.SOURCE_WAKE["air"].clear()
+        at.apply_setting("weather", {"name": "Paris", "lat": 48.86, "lon": 2.35})
+        self.assertTrue(at.SOURCE_WAKE["weather"].is_set())
+        self.assertTrue(at.SOURCE_WAKE["air"].is_set())
+
+    def test_parse_coords_and_pick_place_name(self):
+        self.assertEqual(at.parse_coords("48.8566", "2.3522"), (48.86, 2.35))
+        self.assertIsNone(at.parse_coords("95", "2"))
+        self.assertIsNone(at.parse_coords("abc", "2"))
+        self.assertEqual(at.pick_place_name({"address": {"city": "Paris", "state": "IDF"}}), "Paris")
+        self.assertEqual(at.pick_place_name({"address": {"town": "Annecy"}}), "Annecy")
+        self.assertEqual(at.pick_place_name({"name": "Fallback"}), "Fallback")
+        self.assertEqual(at.pick_place_name({}), "")
+
 
 class SettingsHandlerTest(unittest.TestCase):
     @classmethod

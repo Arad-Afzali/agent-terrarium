@@ -15,8 +15,8 @@ import { DurableObject } from "cloudflare:workers";
 import page from "../index.html";
 import { SAFE_HEADERS, pageCsp } from "./csp.mjs";
 import {
-  MAX_SETTINGS_BODY, acknowledgeSettings, enqueueSetting, parseSettingBody, readBodyLimited, sameOrigin,
-  validPlaceQuery,
+  MAX_SETTINGS_BODY, acknowledgeSettings, enqueueSetting, parseCoords, parseSettingBody, pickPlaceName,
+  readBodyLimited, sameOrigin, validPlaceQuery,
 } from "./settings.mjs";
 
 export default {
@@ -64,6 +64,25 @@ export default {
     if (url.pathname === "/place") {
       if (request.method !== "GET") return new Response("method not allowed", { status: 405 });
       if (!sameOrigin(request)) return new Response("same-origin only", { status: 403 });
+      if (url.searchParams.has("lat") || url.searchParams.has("lon")) {
+        const coords = parseCoords(url.searchParams.get("lat"), url.searchParams.get("lon"));
+        if (!coords) return new Response("bad coordinates", { status: 400 });
+        try {
+          const rev = new URL("https://nominatim.openstreetmap.org/reverse");
+          rev.search = new URLSearchParams({
+            format: "jsonv2", lat: String(coords.lat), lon: String(coords.lon),
+            zoom: "10", "accept-language": "en",
+          });
+          const response = await fetch(rev, { headers: { "User-Agent": "agent-terrarium" } });
+          if (!response.ok) return new Response("place lookup unavailable", { status: 502 });
+          const name = pickPlaceName(await response.json());
+          return new Response(JSON.stringify({ name, lat: coords.lat, lon: coords.lon }), {
+            headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+          });
+        } catch {
+          return new Response("place lookup unavailable", { status: 502 });
+        }
+      }
       const query = (url.searchParams.get("q") || "").trim();
       if (!validPlaceQuery(query)) return new Response("bad place query", { status: 400 });
       try {

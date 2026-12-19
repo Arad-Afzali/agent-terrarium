@@ -58,6 +58,28 @@ export function validPlaceQuery(value) {
   return typeof value === "string" && value.trim().length > 0 && value.length <= 100;
 }
 
+export function parseCoords(latRaw, lonRaw) {
+  if (latRaw == null || lonRaw == null) return null;
+  const latStr = String(latRaw).trim();
+  const lonStr = String(lonRaw).trim();
+  if (!latStr || !lonStr) return null;
+  const lat = Number(latStr);
+  const lon = Number(lonStr);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+  return { lat: Number(lat.toFixed(2)), lon: Number(lon.toFixed(2)) };
+}
+
+export function pickPlaceName(data) {
+  const addr = data && typeof data.address === "object" && data.address ? data.address : {};
+  for (const key of ["city", "town", "village", "municipality", "hamlet", "county", "state"]) {
+    const value = addr[key];
+    if (typeof value === "string" && value.trim()) return value.trim().slice(0, 100);
+  }
+  if (data && typeof data.name === "string" && data.name.trim()) return data.name.trim().slice(0, 100);
+  return "";
+}
+
 export function enqueueSetting(pending, setting, id) {
   if (pending.length >= MAX_PENDING_SETTINGS) return null;
   return [...pending, { id, ...setting }];

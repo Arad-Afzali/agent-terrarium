@@ -115,6 +115,8 @@ HISTORY_STEP = 10 * 60
 HISTORY_KEEP = 7 * 86400
 # Finding a place by name, once, when `set-weather` is given no coordinates.
 PLACE_URL = "https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=%s"
+# Turning rounded device coordinates into a city name (OpenStreetMap Nominatim, ODbL).
+REVERSE_PLACE_URL = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=%s&lon=%s&zoom=10&accept-language=en"
 CONFIG_FILE = os.path.join(DATA_DIR, "config.json")
 SETTINGS_BODY_MAX = 8192
 PLACE_QUERY_MAX = 100
@@ -1083,6 +1085,19 @@ class Handler(BaseHTTPRequestHandler):
             if not self.same_origin():
                 self.send_error(403)
                 return
+            if "lat" in query or "lon" in query:
+                coords = parse_coords((query.get("lat") or [""])[0], (query.get("lon") or [""])[0])
+                if coords is None:
+                    self.send_error(400)
+                    return
+                lat, lon = coords
+                try:
+                    name = reverse_place(lat, lon)
+                except Exception:
+                    self.send_error(502)
+                    return
+                self.send_json({"name": name, "lat": lat, "lon": lon})
+                return
             name = (query.get("q") or [""])[0]
             if not isinstance(name, str) or not name.strip() or len(name) > PLACE_QUERY_MAX:
                 self.send_error(400)
@@ -1389,6 +1404,15 @@ def app_usage_loop():
 # (seconds to wait after an error); both default to EVERY.
 
 SOURCES = ("weather", "mac", "battery", "calendar", "prs", "air", "nowplaying", "disk", "antigravity")
+SOURCE_WAKE = {name: __import__("threading").Event() for name in SOURCES}
+
+
+def wake_sources(*names):
+    """Wake sleeping source loops so a settings change refreshes right away."""
+    for name in names:
+        ev = SOURCE_WAKE.get(name)
+        if ev is not None:
+            ev.set()
 
 
 def source_step(name, mod):
@@ -1407,7 +1431,7 @@ def source_step(name, mod):
         return getattr(mod, "WHEN_FAILED", mod.EVERY)
 
 
-def wall_sleep(seconds, step=20):
+def wall_sleep(seconds, step=20, wake=None):
     """Waits until `seconds` of wall-clock time have passed. time.sleep stops
     counting while the Mac sleeps, so a 30-minute wait begun at night would
     still have minutes to run after waking, with the page showing nothing."""
@@ -1416,17 +1440,23 @@ def wall_sleep(seconds, step=20):
         left = end - time.time()
         if left <= 0:
             return
-        time.sleep(min(step, left))
+        if wake is not None:
+            if wake.wait(min(step, left)):
+                wake.clear()
+                return
+        else:
+            time.sleep(min(step, left))
 
 
 def source_loop(name):
     import importlib
     mod = importlib.import_module("sources." + name)
+    wake = SOURCE_WAKE.setdefault(name, __import__("threading").Event())
     if hasattr(mod, "start"):
         mod.start()
-    wall_sleep(getattr(mod, "START_AFTER", 0))
+    wall_sleep(getattr(mod, "START_AFTER", 0), wake=wake)
     while True:
-        wall_sleep(source_step(name, mod))
+        wall_sleep(source_step(name, mod), wake=wake)
 
 
 # ---------- your own widgets ----------
@@ -1754,6 +1784,42 @@ def find_place(name):
     return found[:5] if isinstance(found, list) else []
 
 
+def parse_coords(lat_raw, lon_raw):
+    try:
+        lat = float(str(lat_raw).strip())
+        lon = float(str(lon_raw).strip())
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(lat) and math.isfinite(lon)):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    return round(lat, 2), round(lon, 2)
+
+
+def pick_place_name(data):
+    if not isinstance(data, dict):
+        return ""
+    addr = data.get("address")
+    if isinstance(addr, dict):
+        for key in ("city", "town", "village", "municipality", "hamlet", "county", "state"):
+            val = addr.get(key)
+            if isinstance(val, str) and val.strip():
+                return val.strip()[:100]
+    name = data.get("name")
+    return name.strip()[:100] if isinstance(name, str) and name.strip() else ""
+
+
+def reverse_place(lat, lon):
+    """City name for rounded coordinates, from OpenStreetMap Nominatim."""
+    coords = parse_coords(lat, lon)
+    if coords is None:
+        raise ValueError("invalid coordinates")
+    req = urllib.request.Request(REVERSE_PLACE_URL % coords, headers={"User-Agent": "agent-terrarium"})
+    with urllib.request.urlopen(req, timeout=15) as res:
+        return pick_place_name(json.loads(res.read()))
+
+
 def place_label(p):
     return ", ".join(x for x in (p.get("name"), p.get("admin1"), p.get("country")) if x)
 
@@ -1870,6 +1936,9 @@ def _apply_setting(key, value):
             config.pop(key, None)
         else:
             config[key] = value
+        save_config(config)
+        wake_sources("weather", "air")
+        return config
     elif key == "calendar":
         if value in (None, "off"):
             config.pop(key, None)

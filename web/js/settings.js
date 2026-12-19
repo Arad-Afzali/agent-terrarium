@@ -20,7 +20,23 @@
       return { key, value };
     }
 
-    return { buildPayload };
+    const COORD_LABEL = /^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/;
+
+    function isCoordLabel(name) {
+      return typeof name === "string" && COORD_LABEL.test(name.trim());
+    }
+
+    function shouldSyncLocation(currentName, cached, lat, lon) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
+      const cur = typeof currentName === "string" ? currentName.trim() : "";
+      if (!cur || isCoordLabel(cur)) return true;
+      if (!cached || typeof cached !== "object") return true;
+      if (!Number.isFinite(cached.lat) || !Number.isFinite(cached.lon)) return true;
+      if (Math.abs(cached.lat - lat) > 0.02 || Math.abs(cached.lon - lon) > 0.02) return true;
+      return cached.name !== cur;
+    }
+
+    return { buildPayload, isCoordLabel, shouldSyncLocation };
   })();
   if (typeof module !== "undefined" && module.exports) module.exports = SettingsMath;
 
@@ -166,7 +182,10 @@
       const locationButton = button("Use this device's location once", locateOnce, "setting-action");
       placeActions.append(
         locationButton,
-        button("No place", saveClick("place-status", "weather", () => null, () => { resultList.textContent = ""; }), "setting-action"),
+        button("No place", saveClick("place-status", "weather", () => null, () => {
+          resultList.textContent = "";
+          try { localStorage.removeItem(LAST_LOC_KEY); } catch (e) {}
+        }), "setting-action"),
       );
       place.appendChild(placeActions);
       status(place, "place-status");
@@ -381,6 +400,48 @@
           setStatus("place-status", "Using " + [p.name, p.admin1, p.country].filter(Boolean).join(", ") + ".");
         } catch (e) { setStatus("place-status", e.message || "Could not save this place.", true); }
       }
+      const LAST_LOC_KEY = "terrarium-last-loc";
+      let autoLocationChecked = false;
+
+      function readLastLoc() {
+        try {
+          const v = JSON.parse(localStorage.getItem(LAST_LOC_KEY) || "null");
+          return v && typeof v === "object" ? v : null;
+        } catch (e) { return null; }
+      }
+      function saveLastLoc(loc) {
+        try { localStorage.setItem(LAST_LOC_KEY, JSON.stringify(loc)); } catch (e) {}
+      }
+      function canGeolocate() {
+        const secure = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+        return !!(secure && navigator.geolocation);
+      }
+      async function resolvePlaceName(lat, lon) {
+        const fallback = lat.toFixed(2) + ", " + lon.toFixed(2);
+        try {
+          const response = await fetch(address("/place?lat=" + encodeURIComponent(lat.toFixed(2)) +
+            "&lon=" + encodeURIComponent(lon.toFixed(2))));
+          if (response.ok) {
+            const found = await response.json();
+            if (found && typeof found.name === "string" && found.name.trim()) return found.name.trim();
+          }
+        } catch (e) {}
+        return fallback;
+      }
+      function syncLocationOnOpen(currentName) {
+        if (autoLocationChecked || !canGeolocate()) return;
+        autoLocationChecked = true;
+        navigator.geolocation.getCurrentPosition(async (position) => {
+          const lat = Number(position.coords.latitude.toFixed(2));
+          const lon = Number(position.coords.longitude.toFixed(2));
+          if (!SettingsMath.shouldSyncLocation(currentName, readLastLoc(), lat, lon)) return;
+          try {
+            const name = await resolvePlaceName(lat, lon);
+            await sendSetting("weather", { name, lat, lon });
+            saveLastLoc({ lat, lon, name });
+          } catch (e) {}
+        }, () => {}, { maximumAge: 600000, timeout: 15000, enableHighAccuracy: false });
+      }
       function locateOnce() {
         const secure = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
         if (!secure) { setStatus("place-status", "This works only over HTTPS or localhost. Search for a place instead.", true); return; }
@@ -390,9 +451,11 @@
         navigator.geolocation.getCurrentPosition(async (position) => {
           const lat = Number(position.coords.latitude.toFixed(2)), lon = Number(position.coords.longitude.toFixed(2));
           try {
-            const label = lat.toFixed(2) + ", " + lon.toFixed(2);
-            await sendSetting("weather", { name: label, lat, lon });
-            setStatus("place-status", "Saved rounded location " + label + ".");
+            setStatus("place-status", "Finding city name…");
+            const name = await resolvePlaceName(lat, lon);
+            await sendSetting("weather", { name, lat, lon });
+            saveLastLoc({ lat, lon, name });
+            setStatus("place-status", "Saved " + name + ".");
           } catch (e) { setStatus("place-status", e.message || "Could not save this location.", true); }
           finally { locationButton.disabled = false; }
         }, (e) => {
@@ -525,10 +588,13 @@
         latest = data;
         const mood = data && data.mood ? String(data.mood) : "not available";
         fields["about-last-word"].textContent = "Mac's last word: " + mood + ".";
+        if (data && data.config && !autoLocationChecked) {
+          syncLocationOnOpen(data.config.place && data.config.place.name);
+        }
         if (page === "settings") refresh();
       }
       fields["about-version"].textContent = "Version: v2";
-      fields["about-source"].textContent = "Weather by Open-Meteo (CC BY 4.0). Mac settings are sent to this page's origin.";
+      fields["about-source"].textContent = "Weather by Open-Meteo (CC BY 4.0); place names from OpenStreetMap (ODbL). Mac settings are sent to this page's origin.";
       fields["about-last-word"].textContent = "Mac's last word: waiting for data.";
       window.SettingsPage = { refresh, update };
 

@@ -36,6 +36,25 @@ test("place query is limited to a non-empty search", async () => {
   assert.equal(validPlaceQuery("x".repeat(101)), false);
 });
 
+test("parseCoords validates and rounds coordinates to two decimals", async () => {
+  const { parseCoords } = await helpers;
+  assert.deepEqual(parseCoords("48.8566", "2.3522"), { lat: 48.86, lon: 2.35 });
+  assert.deepEqual(parseCoords("-33.8688", "151.2093"), { lat: -33.87, lon: 151.21 });
+  assert.equal(parseCoords("91", "2"), null);
+  assert.equal(parseCoords("48", "-181"), null);
+  assert.equal(parseCoords("", "2"), null);
+  assert.equal(parseCoords("abc", "2"), null);
+});
+
+test("pickPlaceName chooses city, town, village, or fallback name", async () => {
+  const { pickPlaceName } = await helpers;
+  assert.equal(pickPlaceName({ address: { city: "Paris", state: "Ile-de-France" }, name: "Suburb" }), "Paris");
+  assert.equal(pickPlaceName({ address: { town: "Annecy", county: "Haute-Savoie" } }), "Annecy");
+  assert.equal(pickPlaceName({ address: { village: "Chamonix" } }), "Chamonix");
+  assert.equal(pickPlaceName({ name: "Fallback City" }), "Fallback City");
+  assert.equal(pickPlaceName({}), "");
+});
+
 test("pending settings are retained until acknowledged", async () => {
   const { acknowledgeSettings, enqueueSetting } = await helpers;
   const first = enqueueSetting([], { key: "github", value: true }, "one");

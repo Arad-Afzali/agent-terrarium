@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Terrarium - Large Mac Widget Design (A1)</title>
+<style>
+  :root {
+    --bg: #0b0c0f;
+    --card: #14161b;
+    --border: rgba(255, 255, 255, .1);
+    --fg: #f1ece3;
+    --muted: #a39d93;
+    --accent: #6fb6e8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+  h1 { margin: 4px 0 6px; font-size: 22px; }
+  .sub { margin: 0; color: var(--muted); font-size: 13px; max-width: 640px; line-height: 1.5; }
+  .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn.on { background: var(--accent); color: #091017; border-color: var(--accent); }
+  .sliders {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; font-size: 12px;
+  }
+  .sliders label { display: flex; flex-direction: column; gap: 6px; }
+  .sliders .row { display: flex; justify-content: space-between; color: var(--muted); }
+  .sliders strong { color: var(--fg); }
+  .sliders input { width: 100%; accent-color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+  .panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+  .panel h2 { margin: 0; font-size: 16px; }
+  .panel p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .stage {
+    background: #000; border-radius: 26px; padding: 18px;
+    display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+  }
+  .t-tile {
+    width: 296px; height: 296px; border-radius: 24px; padding: 14px 18px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08);
+    color: #f1ece3; display: flex; flex-direction: column; position: relative; overflow: hidden;
+  }
+  .t-lab { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #a39d93; }
+  .t-note { font-size: 12px; color: #8a857c; font-weight: 500; }
+  .t-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .t-shoulders { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 -16px; z-index: 2; }
+  .t-sh { display: flex; align-items: baseline; gap: 5px; }
+  .t-dial { flex: 1 1 0; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+  .t-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+  .t-back { opacity: .16; }
+  .t-pulse { animation: tpulse 1.6s ease-in-out infinite; }
+  @keyframes tpulse { 0%,100% { opacity: 1; } 50% { opacity: .48; } }
+  .notes { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .notes strong { color: var(--fg); }
+  .notes ul { margin: 8px 0 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="kicker">Agent Terrarium · Large Mac Widget Design (2x2)</div>
+      <h1>Design A1: CPU Left · GPU Right · Memory Center · 4-Segment Heat Bottom</h1>
+      <p class="sub">Matched to the AI Usage large tile geometry (r=92 outer, r=68 inner, 34px center numeral). Compare Palette 1, Palette 4, and the Option A merge side-by-side with Claude Usage before building.</p>
+    </div>
+    <div class="btns">
+      <button class="btn" data-preset="calm">Calm</button>
+      <button class="btn on" data-preset="coding">Coding</button>
+      <button class="btn" data-preset="gpu">Heavy GPU</button>
+      <button class="btn" data-preset="hot">Hot &amp; Swapping</button>
+    </div>
+  </header>
+
+  <div class="sliders">
+    <label><div class="row"><span>CPU</span><strong id="v-cpu">65%</strong></div><input id="s-cpu" type="range" min="0" max="100" step="5" value="65"></label>
+    <label><div class="row"><span>GPU</span><strong id="v-gpu">25%</strong></div><input id="s-gpu" type="range" min="0" max="100" step="5" value="25"></label>
+    <label><div class="row"><span>Memory</span><strong id="v-mem">65%</strong></div><input id="s-mem" type="range" min="0" max="100" step="5" value="65"></label>
+    <label><div class="row"><span>Heat</span><strong id="v-heat">warm</strong></div><input id="s-heat" type="range" min="0" max="3" step="1" value="1"></label>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="notes">
+    <strong>Color thresholds tuned for Apple Silicon (M2 Pro):</strong>
+    <ul>
+      <li><strong>CPU:</strong> 0-34% idle/light, 35-69% active multi-core, 70-84% amber (heavy), 85%+ red (saturated).</li>
+      <li><strong>GPU:</strong> 0-34% idle, 35-74% active, 75-89% amber (heavy), 90%+ red (saturated).</li>
+      <li><strong>Memory:</strong> driven directly by macOS memory pressure (0 calm blue, 1 tight amber, 2 squeezed red).</li>
+      <li><strong>Heat:</strong> driven directly by macOS thermal pressure (0 cool, 1 warm, 2 hot, 3 very hot).</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(() => {
+  const BASE = { text: "#f1ece3", muted: "#a39d93", green: "#6cc070", amber: "#f0b44c", red: "#e8736c", blue: "#6fb6e8", purple: "#a58ae6", track: "#26282e" };
+  const HEAT_WORDS = ["cool", "warm", "hot", "very hot"];
+  const SQUEEZE_WORDS = ["calm", "tight", "squeezed"];
+  const PRESETS = {
+    calm:   { cpu: 15, gpu: 10, mem: 45, squeeze: 0, heat: 0, swap: 0,   swapping: false },
+    coding: { cpu: 65, gpu: 25, mem: 65, squeeze: 0, heat: 1, swap: 1.2, swapping: false },
+    gpu:    { cpu: 55, gpu: 90, mem: 80, squeeze: 1, heat: 2, swap: 2.6, swapping: false },
+    hot:    { cpu: 90, gpu: 75, mem: 90, squeeze: 2, heat: 3, swap: 6.4, swapping: true  },
+  };
+  let active = "coding";
+  let st = { ...PRESETS.coding };
+
+  const swapText = (m) => !m.swap ? "no swap" : (m.swapping ? "swapping " : "swap ") + m.swap.toFixed(1) + " GB";
+  const polar = (cx, cy, r, deg) => { const a = deg * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const arcPath = (cx, cy, r, d0, d1) => {
+    const [x0, y0] = polar(cx, cy, r, d0), [x1, y1] = polar(cx, cy, r, d1);
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${Math.abs(d1 - d0) > 180 ? 1 : 0} ${d1 >= d0 ? 1 : 0} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  };
+  const radTick = (cx, cy, r0, r1, deg, stroke, sw) => {
+    const [x0, y0] = polar(cx, cy, r0, deg), [x1, y1] = polar(cx, cy, r1, deg);
+    return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"/>`;
+  };
+  const arcAttrs = (pct, r, cx = 105, cy = 105, start = 135, sweep = 270) => {
+    const full = 2 * Math.PI * r, track = full * sweep / 360, fill = track * Math.max(0, Math.min(100, pct)) / 100;
+    return { full: full.toFixed(2), track: track.toFixed(2), fill: (pct > 0 ? Math.max(0.8, fill) : 0).toFixed(2), rot: `rotate(${start} ${cx} ${cy})` };
+  };
+
+  function claudeRef() {
+    const w = arcAttrs(62, 92), s = arcAttrs(44, 68);
+    return `
+      <div class="t-tile" style="gap:10px;">
+        <div class="t-lab">Claude</div>
+        <div class="t-dial">
+          <svg viewBox="0 0 210 210" style="height:100%;max-height:186px;width:auto;display:block;">
+            <circle cx="105" cy="105" r="92" fill="none" stroke="${BASE.blue}" stroke-width="18" stroke-linecap="round" transform="${w.rot}" stroke-dasharray="${w.track} ${w.full}" class="t-back"/>
+            <circle cx="105" cy="105" r="92" fill="none" stroke="${BASE.blue}" stroke-width="18" stroke-linecap="round" transform="${w.rot}" stroke-dasharray="${w.fill} ${w.full}"/>
+            <circle cx="105" cy="105" r="68" fill="none" stroke="${BASE.green}" stroke-width="18" stroke-linecap="round" transform="${s.rot}" stroke-dasharray="${s.track} ${s.full}" class="t-back"/>
+            <circle cx="105" cy="105" r="68" fill="none" stroke="${BASE.green}" stroke-width="18" stroke-linecap="round" transform="${s.rot}" stroke-dasharray="${s.fill} ${s.full}"/>
+          </svg>
+          <div class="t-center"><div style="font-size:35px;font-weight:800;letter-spacing:-0.03em;line-height:1;">44%</div><div style="font-size:12.5px;color:${BASE.muted};margin-top:4px;">session</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14px;font-weight:600;">
+          <div><div style="display:flex;align-items:center;gap:7px;"><i style="width:9px;height:9px;border-radius:5px;background:${BASE.green};display:inline-block;"></i>Session 44%</div><div style="font-size:12px;color:${BASE.muted};font-weight:400;margin-top:2px;">resets in 2h 18m</div></div>
+          <div><div style="display:flex;align-items:center;gap:7px;"><i style="width:9px;height:9px;border-radius:5px;background:${BASE.blue};display:inline-block;"></i>Week 62%</div><div style="font-size:12px;color:${BASE.muted};font-weight:400;margin-top:2px;">resets Thu 14:00</div></div>
+        </div>
+      </div>`;
+  }
+
+  function tileA1(m, pal) {
+    const cx = 105, cy = 105, R = 92, Ri = 68, wingSw = 16.5, memSw = 15.5;
+    const cpuStart = 140, cpuSpan = 110, gpuStart = 40, gpuSpan = 110;
+    const cCpu = pal.cpuArc(m.cpu), cGpu = pal.gpuArc(m.gpu), cMem = pal.memArc(m);
+    const tCpu = pal.cpuNum(m.cpu), tGpu = pal.gpuNum(m.gpu), tMem = pal.memNum(m);
+    const hWordCol = pal.heatSteps[m.heat];
+    const cpuEnd = cpuStart + cpuSpan * (m.cpu / 100), gpuEnd = gpuStart - gpuSpan * (m.gpu / 100);
+    const cpuMid = cpuStart + cpuSpan * 0.5, gpuMid = gpuStart - gpuSpan * 0.5;
+    const memA = arcAttrs(m.mem, Ri, cx, cy, 135, 270);
+    const degLeft = 121, degRight = 59, gapDeg = 10.5, segSpan = ((degLeft - degRight) - gapDeg * 3) / 4;
+    const heatSegs = [0, 1, 2, 3].map((i) => {
+      const a0 = degLeft - i * (segSpan + gapDeg), a1 = a0 - segSpan, on = i <= m.heat;
+      const col = pal.heatProgressive ? pal.heatSteps[i] : hWordCol;
+      return `<path d="${arcPath(cx, cy, R, a1, a0)}" fill="none" stroke="${on ? col : BASE.track}" stroke-width="9" stroke-linecap="round" class="${on && m.heat >= 2 ? 't-pulse' : ''}"/>`;
+    }).join("");
+    const ticks = [
+      radTick(cx, cy, R - wingSw / 2 - 0.5, R + wingSw / 2 + 0.5, cpuMid, "rgba(0,0,0,0.68)", 2.4),
+      radTick(cx, cy, R - wingSw / 2 - 0.5, R + wingSw / 2 + 0.5, gpuMid, "rgba(0,0,0,0.68)", 2.4),
+      radTick(cx, cy, Ri - memSw / 2 - 0.5, Ri + memSw / 2 + 0.5, 270, "rgba(0,0,0,0.68)", 2.2),
+      radTick(cx, cy, R + 9.5, R + 12.5, cpuStart + cpuSpan * 0.25, "rgba(241,236,227,0.24)", 1.5),
+      radTick(cx, cy, R + 9.5, R + 14.5, cpuMid, "rgba(241,236,227,0.50)", 1.8),
+      radTick(cx, cy, R + 9.5, R + 12.5, cpuStart + cpuSpan * 0.75, "rgba(241,236,227,0.24)", 1.5),
+      radTick(cx, cy, R + 9.5, R + 12.5, gpuStart - gpuSpan * 0.25, "rgba(241,236,227,0.24)", 1.5),
+      radTick(cx, cy, R + 9.5, R + 14.5, gpuMid, "rgba(241,236,227,0.50)", 1.8),
+      radTick(cx, cy, R + 9.5, R + 12.5, gpuStart - gpuSpan * 0.75, "rgba(241,236,227,0.24)", 1.5),
+    ].join("");
+    return `
+      <div class="t-tile" style="gap:2px;">
+        <div class="t-top"><div class="t-lab">Mac</div><div class="t-note" style="color:${m.swapping ? BASE.amber : BASE.muted};">${swapText(m)}</div></div>
+        <div class="t-shoulders">
+          <div class="t-sh"><span style="font-size:12px;color:${BASE.muted};font-weight:600;">CPU</span><span style="font-size:15px;font-weight:800;color:${tCpu};">${m.cpu}%</span></div>
+          <div class="t-sh"><span style="font-size:15px;font-weight:800;color:${tGpu};">${m.gpu}%</span><span style="font-size:12px;color:${BASE.muted};font-weight:600;">GPU</span></div>
+        </div>
+        <div class="t-dial">
+          <svg viewBox="-6 -2 222 214" style="height:100%;max-height:220px;width:auto;display:block;">
+            <path d="${arcPath(cx, cy, R, cpuStart, cpuStart + cpuSpan)}" fill="none" stroke="${cCpu}" stroke-width="${wingSw}" stroke-linecap="round" class="t-back"/>
+            ${m.cpu > 0 ? `<path d="${arcPath(cx, cy, R, cpuStart, Math.max(cpuStart + 1.5, cpuEnd))}" fill="none" stroke="${cCpu}" stroke-width="${wingSw}" stroke-linecap="round"/>` : ''}
+            <path d="${arcPath(cx, cy, R, gpuStart, gpuStart - gpuSpan)}" fill="none" stroke="${cGpu}" stroke-width="${wingSw}" stroke-linecap="round" class="t-back"/>
+            ${m.gpu > 0 ? `<path d="${arcPath(cx, cy, R, gpuStart, Math.min(gpuStart - 1.5, gpuEnd))}" fill="none" stroke="${cGpu}" stroke-width="${wingSw}" stroke-linecap="round"/>` : ''}
+            <circle cx="${cx}" cy="${cy}" r="${Ri}" fill="none" stroke="${cMem}" stroke-width="${memSw}" stroke-linecap="round" transform="${memA.rot}" stroke-dasharray="${memA.track} ${memA.full}" class="t-back"/>
+            <circle cx="${cx}" cy="${cy}" r="${Ri}" fill="none" stroke="${cMem}" stroke-width="${memSw}" stroke-linecap="round" transform="${memA.rot}" stroke-dasharray="${memA.fill} ${memA.full}"/>
+            ${ticks}${heatSegs}
+            <text x="${cx}" y="174" text-anchor="middle" fill="${hWordCol}" font-size="13" font-weight="700">${HEAT_WORDS[m.heat]}</text>
+          </svg>
+          <div class="t-center" style="padding-bottom:8px;">
+            <div style="font-size:34px;font-weight:800;letter-spacing:-0.03em;line-height:1;color:${tMem};">${m.mem}%</div>
+            <div style="font-size:12.5px;color:${m.squeeze ? cMem : BASE.muted};font-weight:${m.squeeze ? 600 : 400};margin-top:4px;">${m.squeeze ? SQUEEZE_WORDS[m.squeeze] + ' mem' : 'memory'}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  const CARDS = [
+    {
+      badge: "Option A · Recommended Merge (1 + 4)",
+      title: "Terrarium Vivid Arcs + Calm Idle Numbers",
+      desc: "Palette 1 arcs and progressive 4-step Heat ramp, with Palette 4's quiet-at-rest numbers: CPU/GPU percentages stay neutral white below 35%, light up in their hue when active, and turn amber/red at M2 Pro heavy/saturated levels.",
+      pal: {
+        cpuArc: (p) => p >= 85 ? BASE.red : p >= 70 ? BASE.amber : BASE.green,
+        gpuArc: (p) => p >= 90 ? BASE.red : p >= 75 ? BASE.amber : BASE.purple,
+        memArc: (m) => m.squeeze >= 2 ? BASE.red : m.squeeze === 1 ? BASE.amber : BASE.blue,
+        cpuNum: (p) => p >= 85 ? BASE.red : p >= 70 ? BASE.amber : p >= 35 ? BASE.green : BASE.text,
+        gpuNum: (p) => p >= 90 ? BASE.red : p >= 75 ? BASE.amber : p >= 35 ? BASE.purple : BASE.text,
+        memNum: (m) => m.squeeze >= 2 ? BASE.red : m.squeeze === 1 ? BASE.amber : BASE.text,
+        heatSteps: ["#6cc070", "#f0b44c", "#eb8a4d", "#e8736c"],
+        heatProgressive: true,
+      },
+    },
+    {
+      badge: "Option B · Pure Palette 1",
+      title: "Terrarium Native Harmony",
+      desc: "Both arcs and shoulder numbers stay in their full Terrarium hue at all loads, switching to amber/red at M2 Pro thresholds. Progressive mint -> gold -> orange -> red heat pills.",
+      pal: {
+        cpuArc: (p) => p >= 85 ? BASE.red : p >= 70 ? BASE.amber : BASE.green,
+        gpuArc: (p) => p >= 90 ? BASE.red : p >= 75 ? BASE.amber : BASE.purple,
+        memArc: (m) => m.squeeze >= 2 ? BASE.red : m.squeeze === 1 ? BASE.amber : BASE.blue,
+        cpuNum: (p) => p >= 85 ? BASE.red : p >= 70 ? BASE.amber : BASE.green,
+        gpuNum: (p) => p >= 90 ? BASE.red : p >= 75 ? BASE.amber : BASE.purple,
+        memNum: (m) => m.squeeze >= 2 ? BASE.red : m.squeeze === 1 ? BASE.amber : BASE.text,
+        heatSteps: ["#6cc070", "#f0b44c", "#eb8a4d", "#e8736c"],
+        heatProgressive: true,
+      },
+    },
+    {
+      badge: "Option C · Pure Palette 4",
+      title: "Chromatic Bloom",
+      desc: "Softer desaturated tones at rest that brighten when active, with solid single-color Heat pills for extra calm.",
+      pal: {
+        cpuArc: (p) => p >= 85 ? BASE.red : p >= 70 ? BASE.amber : p >= 35 ? "#5ed48e" : "#77b896",
+        gpuArc: (p) => p >= 90 ? BASE.red : p >= 75 ? BASE.amber : p >= 35 ? "#ab8ef5" : "#9189c2",
+        memArc: (m) => m.squeeze >= 2 ? BASE.red : m.squeeze === 1 ? BASE.amber : m.mem >= 60 ? BASE.blue : "#749ec2",
+        cpuNum: (p) => p >= 85 ? BASE.red : p >= 70 ? BASE.amber : p >= 35 ? "#5ed48e" : BASE.text,
+        gpuNum: (p) => p >= 90 ? BASE.red : p >= 75 ? BASE.amber : p >= 35 ? "#ab8ef5" : BASE.text,
+        memNum: (m) => m.squeeze >= 2 ? BASE.red : m.squeeze === 1 ? BASE.amber : BASE.text,
+        heatSteps: ["#75b8c9", "#f0b44c", "#eb8a4d", "#e8736c"],
+        heatProgressive: false,
+      },
+    },
+    {
+      badge: "Reference",
+      title: "Claude Usage (Large)",
+      desc: "Side-by-side baseline to check ring thickness, center numeral scale, and dark-glass balance.",
+      isRef: true,
+    },
+  ];
+
+  function render() {
+    document.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("on", b.dataset.preset === active));
+    document.getElementById("v-cpu").textContent = st.cpu + "%";
+    document.getElementById("v-gpu").textContent = st.gpu + "%";
+    document.getElementById("v-mem").textContent = st.mem + "%";
+    document.getElementById("v-heat").textContent = HEAT_WORDS[st.heat];
+    document.getElementById("s-cpu").value = st.cpu;
+    document.getElementById("s-gpu").value = st.gpu;
+    document.getElementById("s-mem").value = st.mem;
+    document.getElementById("s-heat").value = st.heat;
+
+    document.getElementById("grid").innerHTML = CARDS.map((c) => `
+      <section class="panel">
+        <div class="panel-head"><span class="badge">${c.badge}</span></div>
+        <div class="stage">${c.isRef ? claudeRef() : tileA1(st, c.pal)}</div>
+        <h2>${c.title}</h2>
+        <p>${c.desc}</p>
+      </section>
+    `).join("");
+  }
+
+  document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => {
+    active = b.dataset.preset;
+    st = { ...PRESETS[active] };
+    render();
+  }));
+  [["s-cpu", "cpu"], ["s-gpu", "gpu"], ["s-mem", "mem"], ["s-heat", "heat"]].forEach(([id, k]) => {
+    document.getElementById(id).addEventListener("input", (e) => {
+      active = null;
+      st[k] = Number(e.target.value);
+      if (k === "mem") {
+        st.squeeze = st.mem >= 85 ? 2 : st.mem >= 75 ? 1 : 0;
+        st.swapping = st.mem >= 85;
+        st.swap = st.mem >= 85 ? 5.2 : st.mem >= 65 ? 1.4 : 0;
+      }
+      render();
+    });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

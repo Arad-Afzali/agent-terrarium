@@ -126,6 +126,35 @@
     } else delete KINDS.custom;
     return true;
   }
+  // Sunglasses geometry centred directly on the character's two eyes.
+  function sunLayout(eyes) {
+    const [lx, ly, lw, lh] = eyes[0], [rx, ry, rw, rh] = eyes[1];
+    const lcx = lx + lw / 2, lcy = ly + lh / 2;
+    const rcx = rx + rw / 2, rcy = ry + rh / 2;
+    const cy = (lcy + rcy) / 2;
+    const span = Math.abs(rcx - lcx);
+    const lensW = Math.min(Math.max(Math.max(lw, rw) + 1.8, 3.2), Math.max(1.6, span - 1.4));
+    const lensH = Math.max(Math.max(lh, rh) + .4, 2.7);
+    const left = lcx <= rcx ? lcx : rcx;
+    const right = lcx <= rcx ? rcx : lcx;
+    const lx0 = left - lensW / 2, rx0 = right - lensW / 2, y0 = cy - lensH / 2;
+    const bx = lx0 + lensW, bw = Math.max(.2, rx0 - bx);
+    const gw = +(lensW * .28).toFixed(2);
+    return {
+      L: { x: +lx0.toFixed(2), y: +y0.toFixed(2), width: +lensW.toFixed(2), height: +lensH.toFixed(2) },
+      R: { x: +rx0.toFixed(2), y: +y0.toFixed(2), width: +lensW.toFixed(2), height: +lensH.toFixed(2) },
+      B: { x: +bx.toFixed(2), y: +(y0 + lensH * .24).toFixed(2), width: +bw.toFixed(2), height: .45 },
+      GL: { x: +(lx0 + .4).toFixed(2), y: +(y0 + .35).toFixed(2), width: gw, height: .32 },
+      GR: { x: +(rx0 + .4).toFixed(2), y: +(y0 + .35).toFixed(2), width: gw, height: .32 },
+    };
+  }
+  function setRect(el, attrs) {
+    if (!el) return;
+    el.setAttribute("x", attrs.x);
+    el.setAttribute("y", attrs.y);
+    el.setAttribute("width", attrs.width);
+    el.setAttribute("height", attrs.height);
+  }
   // put the chosen character into a baby
   function setArt(root) {
     const k = kind();
@@ -137,6 +166,12 @@
       if (k.robot) e.setAttribute("rx", ".35"); else e.removeAttribute("rx");
       sh.setAttribute("x", x + .15); sh.setAttribute("y", y + .2);
     });
+    const sun = sunLayout(k.eyes);
+    setRect(root.querySelector(".sunL"), sun.L);
+    setRect(root.querySelector(".sunR"), sun.R);
+    setRect(root.querySelector(".sunB"), sun.B);
+    setRect(root.querySelector(".sunGL"), sun.GL);
+    setRect(root.querySelector(".sunGR"), sun.GR);
   }
   // a small one: helpers and the Agents widget
   function eyeRects(k) {

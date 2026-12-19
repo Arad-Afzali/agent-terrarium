@@ -249,7 +249,7 @@ test("stops tight re-acquire loops if the browser immediately drops the lock", a
   assert.equal(fallbackPlaying, true);
 });
 
-test("embedded fallback MP4 is a well-formed data URL with valid boxes and offsets", () => {
+test("embedded fallback MP4 is a well-formed faststart data URL with video and silent audio tracks", () => {
   assert.ok(wake.VIDEO_SRC.startsWith("data:video/mp4;base64,"));
   const buf = Buffer.from(wake.VIDEO_SRC.slice("data:video/mp4;base64,".length), "base64");
   const top = [];
@@ -261,10 +261,95 @@ test("embedded fallback MP4 is a well-formed data URL with valid boxes and offse
     top.push({ type, pos, size });
     pos += size;
   }
-  assert.deepEqual(top.map((b) => b.type), ["ftyp", "moov", "mdat"]);
+  const types = top.map((b) => b.type);
+  assert.equal(types[0], "ftyp");
+  assert.ok(types.indexOf("moov") > 0 && types.indexOf("moov") < types.indexOf("mdat"), "moov precedes mdat");
   assert.ok(buf.includes(Buffer.from("avcC")));
   assert.ok(buf.includes(Buffer.from("vide")));
-  const stcoIdx = buf.indexOf(Buffer.from("stco"));
-  const chunkOffset = buf.readUInt32BE(stcoIdx + 12);
-  assert.equal(chunkOffset, top[2].pos + 8, "stco points directly to mdat payload");
+  assert.ok(buf.includes(Buffer.from("mp4a")));
+  assert.ok(buf.includes(Buffer.from("soun")));
+  const mdat = top.find((b) => b.type === "mdat");
+  const mdatStart = mdat.pos + 8;
+  const mdatEnd = mdat.pos + mdat.size;
+  let stcoCount = 0;
+  let idx = 0;
+  while ((idx = buf.indexOf(Buffer.from("stco"), idx)) !== -1) {
+    const count = buf.readUInt32BE(idx + 8);
+    assert.ok(count > 0);
+    for (let k = 0; k < count; k++) {
+      const off = buf.readUInt32BE(idx + 12 + k * 4);
+      assert.ok(off >= mdatStart && off < mdatEnd, "stco offset points inside mdat");
+    }
+    stcoCount += 1;
+    idx += 4;
+  }
+  assert.equal(stcoCount, 2, "both video and audio tracks have stco chunk offsets");
+});
+
+test("reinforce mode (iOS/iPadOS standalone PWA) keeps video running alongside Wake Lock and upgrades to unmuted on gesture", async () => {
+  let visible = true;
+  let playing = false;
+  let audible = false;
+  const starts = [];
+  let stops = 0;
+
+  const keeper = wake.create({
+    isVisible: () => visible,
+    reinforce: true,
+    requestLock: () => Promise.resolve(makeSentinel()),
+    startFallback: (fromGesture) => {
+      starts.push(fromGesture);
+      playing = true;
+      if (fromGesture) audible = true;
+      return Promise.resolve(true);
+    },
+    stopFallback: () => {
+      if (playing) stops += 1;
+      playing = false;
+      audible = false;
+    },
+    isFallbackActive: () => playing,
+    isFallbackAudible: () => playing && audible,
+  });
+
+  // On load: both Wake Lock and muted video start, and Wake Lock resolving does NOT stop the video.
+  await keeper.start();
+  assert.equal(keeper.state().locked, true);
+  assert.equal(keeper.state().fallback, true);
+  assert.deepEqual(starts, [false]);
+  assert.equal(stops, 0);
+
+  // First gesture synchronously upgrades the playing muted video to unmuted.
+  await keeper.onGesture();
+  assert.equal(keeper.state().locked, true);
+  assert.equal(keeper.state().fallback, true);
+  assert.equal(audible, true);
+  assert.deepEqual(starts, [false, true]);
+
+  // Repeated gestures do nothing once already unmuted and playing.
+  await keeper.onGesture();
+  assert.deepEqual(starts, [false, true]);
+
+  // Hiding stops the video; returning restarts both lock and video.
+  visible = false;
+  await keeper.onVisibilityChange();
+  assert.equal(playing, false);
+  assert.equal(stops, 1);
+
+  visible = true;
+  await keeper.onVisibilityChange();
+  assert.equal(keeper.state().locked, true);
+  assert.equal(playing, true);
+  assert.deepEqual(starts, [false, true, false]);
+});
+
+test("isAppleStandalone detects iPadOS and iPhone Home Screen web apps only", () => {
+  const standaloneMM = (q) => ({ matches: q === "(display-mode: standalone)" });
+  const browserMM = () => ({ matches: false });
+  assert.equal(wake.isAppleStandalone({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", platform: "MacIntel", maxTouchPoints: 5, standalone: true }, browserMM), true);
+  assert.equal(wake.isAppleStandalone({ userAgent: "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)", standalone: false }, standaloneMM), true);
+  assert.equal(wake.isAppleStandalone({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", standalone: true }, browserMM), true);
+  assert.equal(wake.isAppleStandalone({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", platform: "MacIntel", maxTouchPoints: 5, standalone: false }, browserMM), false);
+  assert.equal(wake.isAppleStandalone({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", platform: "MacIntel", maxTouchPoints: 0, standalone: true }, standaloneMM), false);
+  assert.equal(wake.isAppleStandalone({ userAgent: "Mozilla/5.0 (Linux; Android 14)", maxTouchPoints: 5 }, standaloneMM), false);
 });

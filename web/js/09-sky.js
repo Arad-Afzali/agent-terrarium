@@ -1,16 +1,45 @@
   // ---------- the sky: stars at night, the weather, confetti ----------
-  const sky = document.getElementById("sky");
-  const ctx = sky.getContext("2d");
+  // Pure sky geometry (exported so Node can test it in tests/sky.test.js):
+  // stars, shooting stars and the moon stay strictly above the ground line.
+  const SkyMath = (function () {
+    function skyHeight(H, ground) {
+      return Math.max(0, (H || 0) - Math.max(0, ground || 0));
+    }
+    function starY(skyH, r, rand) {
+      const maxY = Math.max(0, skyH - (r || 0) - 1);
+      return maxY > 0 ? (rand || Math.random)() * maxY : 0;
+    }
+    function makeStars(W, skyH, rand) {
+      const r = rand || Math.random;
+      if (W <= 0 || skyH <= 2) return [];
+      const out = [];
+      for (let i = 0, n = Math.round(W * skyH / 5000); i < n; i++) {
+        const size = r() * 1.1 + .3;
+        out.push({ x: r() * W, y: starY(skyH, size, r), r: size, p: r() * 6.28 });
+      }
+      return out;
+    }
+    const api = { skyHeight, starY, makeStars };
+    if (typeof module !== "undefined" && module.exports) module.exports = api;
+    return api;
+  })();
+
+  const sky = typeof document !== "undefined" ? document.getElementById("sky") : null;
+  const ctx = sky ? sky.getContext("2d") : null;
   let stars = [], drops = [], clouds = [], confetti = [], flash = 0, nextFlash = 0, shooting = null;
+  let lastSkyH = -1;
+  function currentSkyH(H) {
+    return SkyMath.skyHeight(H, groundEl ? groundEl.offsetHeight : 0);
+  }
   function sizeSky() {
     const r = Math.min(devicePixelRatio || 1, 2);
     const W = strip.clientWidth, H = strip.clientHeight;
+    const skyH = currentSkyH(H);
+    lastSkyH = skyH;
     sky.width = Math.round(W * r);
     sky.height = Math.round(H * r);
     ctx.setTransform(r, 0, 0, r, 0, 0);
-    stars = [];
-    for (let i = 0, n = Math.round(W * H / 6000); i < n; i++) stars.push({ x: Math.random() * W, y: Math.random() * H,
-      r: Math.random() * 1.1 + .3, p: Math.random() * 6.28 });
+    stars = SkyMath.makeStars(W, skyH);
   }
   function cheer() {
     cheerSound();
@@ -73,8 +102,9 @@
     const dt = Math.min(.1, (t - lastFrame) / 1000);
     lastFrame = t;
     const W = strip.clientWidth, H = strip.clientHeight;
+    const skyH = currentSkyH(H);
     const r = Math.min(devicePixelRatio || 1, 2);
-    if (sky.width !== Math.round(W * r) || sky.height !== Math.round(H * r)) sizeSky();
+    if (sky.width !== Math.round(W * r) || sky.height !== Math.round(H * r) || lastSkyH !== skyH) sizeSky();
     const onHome = page === "home";
     const night = isNight() && onHome;
     const wx = settings.weather === "on" && onHome ? weatherNow() : null;
@@ -87,16 +117,22 @@
     skyBlank = false;
     clearSky();
 
-    if (night) {
+    if (night && skyH > 0) {
+      // Clip the night sky above the ground line so stars, shooting stars and
+      // the moon never appear underneath the agents' feet.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, skyH);
+      ctx.clip();
       // stars drift slowly to the left, so none stays on one spot
       for (const s of stars) {
         s.x -= 3 * dt;
-        if (s.x < 0) { s.x = W; s.y = Math.random() * H; }
+        if (s.x < 0) { s.x = W; s.y = SkyMath.starY(skyH, s.r); }
         const a = (.35 + .3 * Math.sin(t / 900 + s.p));
         ctx.fillStyle = "rgba(232,228,220," + a + ")";
         ctx.fillRect(s.x, s.y, s.r, s.r);
       }
-      if (!shooting && Math.random() < dt / 40) shooting = { x: Math.random() * W, y: Math.random() * H * .4, l: 0 };
+      if (!shooting && Math.random() < dt / 40) shooting = { x: Math.random() * W, y: Math.random() * skyH * .4, l: 0 };
       if (shooting) {
         shooting.l += dt;
         const x = shooting.x + shooting.l * 400, y = shooting.y + shooting.l * 160;
@@ -105,7 +141,8 @@
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 50, y - 20); ctx.stroke();
         if (shooting.l > 1) shooting = null;
       }
-      drawMoon(W, H);
+      drawMoon(W, skyH);
+      ctx.restore();
     }
 
     // the counts are for a whole screen; the strip is a slice of one

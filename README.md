@@ -3,8 +3,8 @@
 **Desk pets that show what your coding agents are doing.**
 
 Put an old phone or iPad next to your laptop. Every Claude Code or Antigravity
-chat becomes a little pixel pet that walks along the bottom of the screen: it works while the
-agent works, waves when the agent needs you, celebrates when it is done and
+chat becomes a little desk pet along the bottom of the screen: it focuses while
+the agent works, waves when the agent needs you, celebrates when it is done and
 falls asleep when nothing is open. Above them sits a grid of widgets: your
 Claude usage (5-hour and weekly limits), every chat and what it is doing, the
 clock, the weather, your calendar, the Mac's gauges and more, so you never have
@@ -13,7 +13,7 @@ to open a terminal to check.
 ![Agent Terrarium on an iPad: widgets for usage, clock, weather, calendar, Mac, agents and more, with the pets' strip along the bottom](docs/screenshots/ipad.png)
 
 - Works with **Claude Code** in the terminal and in the **Claude desktop app**
-- Works with **Antigravity** too: its chats get pets in the same strip, marked ✦ ([more](#antigravity))
+- Works with **Antigravity** too: its chats appear as levitating pets in the same strip ([more](#antigravity))
 - Any **second screen**: spare iPhone, Android phone, iPad or tablet, as a home screen web app
 - One pet per chat, with **little helpers for subagents**
 - **Usage meter** for the 5-hour session and the week, with reset times
@@ -61,30 +61,29 @@ itself.
 ### The pets
 
 Each open chat gets its own pet in the strip, with the chat's name under it, in
-its own colour. Antigravity chats have a ✦ before their name and colours of
-their own.
+its own colour. Claude chats appear as grounded **Pip-C** pets walking along
+the floor line; Antigravity chats appear as levitating **Lumi-A** pets hovering
+above it in cool colours.
 
 | The pet | When |
 |---|---|
 | asleep | no chat open, or the Mac can't be reached |
 | hanging out | a chat is open and waiting for you to type |
-| working | the agent is working; it holds a tool for what it is doing (writing, reading, searching, running a command) |
+| working | the agent is working; calm scanning eyes with thinking dots, holding a tool in its right hand (writing, reading, web, or a hard hat for commands) |
 | needs you (waves) | a permission prompt or a question |
-| done! | the agent just finished |
-| sweating | the session is past 95% of its limit, or past 80% and on pace to run out before it resets |
+| done! | the agent just finished (starry eyes after a long task) |
+| sweating | that provider's session is past 95% of its limit, or past 80% and on pace to run out before it resets (Claude's limit never affects Antigravity, and vice versa) |
 
-- **Tap** a pet and it reacts. **Double-tap** for the close-up: it grows out
-  of the strip until the screen is its colour, then goes back. It never comes
-  by itself, so the widgets stay readable.
-- **Hold** a pet to pet it. **Drag** it to carry it about the strip.
-- **Helpers.** When an agent starts subagents, small helpers appear next to its pet and leave when they finish.
-- **Break knock.** After 50 minutes of work (you can change it in Settings), a pet walks up and knocks on the glass.
-- **Weather.** Rain, snow or sun in the pets' world, from a place you choose.
+- **Tap** a pet and it reacts immediately (wave, hearts, spin or giggle).
+- **Hold** a pet to pet it until it dozes off. **Drag** it to carry it about the strip.
+- **Helpers.** When an agent starts subagents, small helpers appear next to its pet (head-and-boots minis for Claude, floating minis for Antigravity) and leave when they finish.
+- **Break knock.** After 50 minutes of work (you can change it in Settings), a pet walks up and knocks on the glass, then stretches when you tap.
+- **Weather and resets.** Randomized rain with splashes and a left-hand umbrella (keeping the right hand free for tools), harsh thunderstorms with lightning, snow with drifts on the ground, and starry nights with the moon. When a 5-hour usage window resets, confetti and sparks celebrate over that provider's pets only.
 - **Sound.** A short chime when an agent needs you, never at night.
-- **Hats and scarves.** A nightcap at night, sunglasses in clear daylight, a scarf
-  when it is cold, and a party hat on your birthday once you set it, in
-  Settings or with `/usr/bin/python3 agent_terrarium.py set-birthday 07-14`
-  (month, then day).
+- **Hats and scarves.** A nightcap at night, sunglasses on clear mornings
+  (07:00 to 12:00), a knit scarf when it is cold, and a party hat on your
+  birthday once you set it, in Settings or with
+  `/usr/bin/python3 agent_terrarium.py set-birthday 07-14` (month, then day).
 
 ### Edit mode
 
@@ -155,7 +154,7 @@ some to the Mac (every screen shows the same thing).
 | GitHub | pull requests on or off |
 | Usage | the days you work, for the week's pace mark |
 | Break | the knock on or off, and the minutes of work before it |
-| Character | the four characters, your own from a file, the style |
+| Character | default Pip-C and Lumi-A pair, or your own character from a file |
 | Pets | hats and accessories, weather in the pets' world, what they hold, helpers, birthday |
 | Sound | on or quiet, and a test |
 | Mac gauges | CPU, GPU, memory, heat, swap |
@@ -195,16 +194,14 @@ The first event or touch brings everything back. The layout never moves.
 
 ## Characters
 
-Pick one in Settings, *Character*, or [draw your own](#your-own-character). Every character has the same moods, hats and tools.
+Claude Code and Antigravity each get their own paired satin-vinyl figurine out
+of the box, or you can [draw your own](#your-own-character). Both share the
+same moods, hats, scarves, rain umbrellas and tools.
 
-![Pip, Pocket bot, Trundle and Loaf in five moods](docs/screenshots/characters.png)
+![Pip-C for Claude and Lumi-A for Antigravity across five moods, with their mini helpers](docs/screenshots/characters.png)
 
-- **Pip**: a small round robot on wheels
-- **Pocket bot**: a boxy robot with an antenna light that changes with its mood
-- **Trundle**: a screen on tank treads
-- **Loaf**: a cat-shaped blob with a swishing tail
-
-Styles: *Pixel*, *Soft* (rounded) and *Outline*.
+- **Pip-C (Claude):** grounded figurine standing on the floor line in warm tones, with head-and-boots mini helpers
+- **Lumi-A (Antigravity):** levitating figurine hovering over a glowing floor ring in cool tones, with floating mini helpers
 
 ### Your own character
 
@@ -235,8 +232,7 @@ A character file looks like this:
 - `class="body"` takes the character's colour. `legA` and `legB` step in turn
   while it walks; `armL` and `armR`, if you draw them, wave and knock.
 - `eyes` (optional): two `[x, y, width, height]` boxes. `robot: true` gives
-  glowing screen eyes and no breathing. `solid: true` means the body is one
-  block, so the *Soft* style can round it.
+  glowing screen eyes.
 - The Mac sends the file along with everything else, so it works on Wi-Fi and
   through Cloudflare, and the change shows within a few seconds. The page keeps
   only shapes and plain attributes; anything else in the file is dropped.
@@ -429,8 +425,8 @@ CLI, so chats from all three show up. A backup goes to `~/.agent-terrarium/`.
 
 Its chats then work like Claude Code's:
 
-- a pet in the same strip, in colours Claude chats never get, with a ✦ before its name
-- a row in the Agents widget, with an *Antigravity* tag on the large card
+- a levitating **Lumi-A** pet in the same strip, in cool colours Claude chats never get
+- a row in the Agents widget with its own Lumi-A avatar, and an *Antigravity* tag on the large card
 - working, done and failed, and the tool it is using (command, edit, read, web)
 - little helpers for its subagents
 - the pet's mood follows Antigravity's own limits, from the Antigravity widget
@@ -510,4 +506,4 @@ very welcome, and I'd be thankful.
 
 ## Licence
 
-MIT, see `LICENSE`. All characters are original pixel art made for this project.
+MIT, see `LICENSE`. All characters are original art made for this project.

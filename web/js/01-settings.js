@@ -122,6 +122,6 @@
   }
   function weatherNow() {
     const w = data && !lostMac() && data.weather;
-    return w ? { temp: Math.round(w.temp), kind: weatherKind(w.code), place: w.place || "" } : null;
+    return w ? { temp: Math.round(w.temp), kind: weatherKind(w.code), day: w.day, place: w.place || "" } : null;
   }
 

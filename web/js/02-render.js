@@ -68,8 +68,7 @@
     if (isRainy(wx)) prop = "umbrella";
     else if (tool === "read" || tool === "edit" || tool === "web") prop = tool;
     if (prop) cls.push("p-" + prop);
-    const weekend = d.getDay() === 0 || d.getDay() === 6;
-    if (acc && weekend && d.getHours() >= 9 && d.getHours() < 19 && (!wx || wx.kind === "clear" || wx.kind === "cloudy")) cls.push("a-sun");
+    if (acc && wx && wx.day === 1 && wx.kind === "clear") cls.push("a-sun");
     const winter = d.getMonth() === 11 || d.getMonth() <= 1;
     if (acc && (winter || (wx && wx.temp < 8))) cls.push("a-scarf");
     return cls.join(" ");

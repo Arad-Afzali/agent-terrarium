@@ -81,7 +81,7 @@ their own.
 - **Break knock.** After 50 minutes of work (you can change it in Settings), a pet walks up and knocks on the glass.
 - **Weather.** Rain, snow or sun in the pets' world, from a place you choose.
 - **Sound.** A short chime when an agent needs you, never at night.
-- **Hats and scarves.** A nightcap at night, sunglasses at weekends, a scarf
+- **Hats and scarves.** A nightcap at night, sunglasses in clear daylight, a scarf
   when it is cold, and a party hat on your birthday once you set it, in
   Settings or with `/usr/bin/python3 agent_terrarium.py set-birthday 07-14`
   (month, then day).

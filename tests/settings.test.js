@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { buildPayload, isCoordLabel, shouldSyncLocation } = require("../web/js/settings.js");
+const { buildPayload, isCoordLabel, shouldSyncLocation, canAutoLocate } = require("../web/js/settings.js");
 
 test("settings payload builder uses the V13 key/value envelope", () => {
   assert.deepEqual(buildPayload("weather", { name: "Paris", lat: 48.86, lon: 2.35 }),
@@ -35,4 +35,13 @@ test("shouldSyncLocation skips when already synced in the same city with a real 
   assert.equal(shouldSyncLocation("Paris", null, 48.86, 2.35), true);
   assert.equal(shouldSyncLocation("Lyon", cached, 48.86, 2.35), true);
   assert.equal(shouldSyncLocation("Paris", cached, NaN, 2.35), false);
+});
+
+test("canAutoLocate only allows automatic sync when geolocation permission is already granted", async () => {
+  assert.equal(await canAutoLocate({ query: async () => ({ state: "granted" }) }), true);
+  assert.equal(await canAutoLocate({ query: async () => ({ state: "prompt" }) }), false);
+  assert.equal(await canAutoLocate({ query: async () => ({ state: "denied" }) }), false);
+  assert.equal(await canAutoLocate({ query: async () => { throw new Error("unsupported"); } }), false);
+  assert.equal(await canAutoLocate(null), false);
+  assert.equal(await canAutoLocate({}), false);
 });

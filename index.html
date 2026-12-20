@@ -935,7 +935,7 @@
           <g class="star"><rect x="9.4" y="3.6" width="2.2" height=".8"/><rect x="10.1" y="2.9" width=".8" height="2.2"/></g>
         </g>
       </g>
-      <!-- sunglasses at weekends: inside .gaze so they stay on the eyes when facing left/right -->
+      <!-- sunglasses in clear daylight: inside .gaze so they stay on the eyes when facing left/right -->
       <g class="acc sun">
         <rect class="sunL" x="3.9" y="2.65" width="3.2" height="2.7" fill="#111"/>
         <rect class="sunR" x="8.9" y="2.65" width="3.2" height="2.7" fill="#111"/>
@@ -2060,7 +2060,7 @@
   }
   function weatherNow() {
     const w = data && !lostMac() && data.weather;
-    return w ? { temp: Math.round(w.temp), kind: weatherKind(w.code), place: w.place || "" } : null;
+    return w ? { temp: Math.round(w.temp), kind: weatherKind(w.code), day: w.day, place: w.place || "" } : null;
   }
 
   // ---------- render: the Mac's latest news onto the page ----------
@@ -2133,8 +2133,7 @@
     if (isRainy(wx)) prop = "umbrella";
     else if (tool === "read" || tool === "edit" || tool === "web") prop = tool;
     if (prop) cls.push("p-" + prop);
-    const weekend = d.getDay() === 0 || d.getDay() === 6;
-    if (acc && weekend && d.getHours() >= 9 && d.getHours() < 19 && (!wx || wx.kind === "clear" || wx.kind === "cloudy")) cls.push("a-sun");
+    if (acc && wx && wx.day === 1 && wx.kind === "clear") cls.push("a-sun");
     const winter = d.getMonth() === 11 || d.getMonth() <= 1;
     if (acc && (winter || (wx && wx.temp < 8))) cls.push("a-scarf");
     return cls.join(" ");
@@ -4878,7 +4877,15 @@
       return cached.name !== cur;
     }
 
-    return { buildPayload, isCoordLabel, shouldSyncLocation };
+    async function canAutoLocate(perms) {
+      if (!perms || typeof perms.query !== "function") return false;
+      try {
+        const res = await perms.query({ name: "geolocation" });
+        return !!(res && res.state === "granted");
+      } catch (e) { return false; }
+    }
+
+    return { buildPayload, isCoordLabel, shouldSyncLocation, canAutoLocate };
   })();
   if (typeof module !== "undefined" && module.exports) module.exports = SettingsMath;
 
@@ -5270,9 +5277,10 @@
         } catch (e) {}
         return fallback;
       }
-      function syncLocationOnOpen(currentName) {
+      async function syncLocationOnOpen(currentName) {
         if (autoLocationChecked || !canGeolocate()) return;
         autoLocationChecked = true;
+        if (!(await SettingsMath.canAutoLocate(navigator.permissions))) return;
         navigator.geolocation.getCurrentPosition(async (position) => {
           const lat = Number(position.coords.latitude.toFixed(2));
           const lon = Number(position.coords.longitude.toFixed(2));

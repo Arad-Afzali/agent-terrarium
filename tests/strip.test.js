@@ -239,7 +239,35 @@ test("rain, drizzle, and storm always enable umbrella regardless of mood, tool, 
       assert.ok(bashCls.includes("p-umbrella") && bashCls.includes("h-hardhat"));
     }
   }
-  const clearCtx = makeCtx({ kind: "clear", temp: 20 }, true);
+  const clearCtx = makeCtx({ kind: "clear", day: 1, temp: 20 }, true);
   const clearWork = clearCtx.looksFor({ mood: "working" }, { c: 1, mood: "working", tool: "read" }).split(" ");
   assert.ok(!clearWork.includes("p-umbrella") && clearWork.includes("p-read"));
+});
+
+test("sunglasses show only in clear daylight when accessories are enabled", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const vm = require("node:vm");
+  const src = fs.readFileSync(path.join(__dirname, "..", "web/js/02-render.js"), "utf8");
+  const hasSun = (wx, acc = true) => {
+    const ctx = {
+      data: { usage: {}, antigravity: {} },
+      settings: { weather: "on", tools: "on", acc: acc ? "on" : "off", style: "pixel", gauges: "" },
+      isAgy: () => false,
+      forecast: () => null,
+      weatherNow: () => wx,
+      isNight: () => false,
+      lostMac: () => false,
+      captions: {},
+    };
+    vm.runInNewContext(src, ctx);
+    return ctx.looksFor({ mood: "idle" }, { c: 1, mood: "idle" }).split(" ").includes("a-sun");
+  };
+  assert.equal(hasSun({ kind: "clear", day: 1, temp: 20 }, true), true);
+  assert.equal(hasSun({ kind: "clear", day: 0, temp: 20 }, true), false);
+  assert.equal(hasSun({ kind: "clear", temp: 20 }, true), false);
+  assert.equal(hasSun({ kind: "cloudy", day: 1, temp: 20 }, true), false);
+  assert.equal(hasSun({ kind: "rain", day: 1, temp: 20 }, true), false);
+  assert.equal(hasSun(null, true), false);
+  assert.equal(hasSun({ kind: "clear", day: 1, temp: 20 }, false), false);
 });

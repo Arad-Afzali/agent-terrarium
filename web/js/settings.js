@@ -36,7 +36,15 @@
       return cached.name !== cur;
     }
 
-    return { buildPayload, isCoordLabel, shouldSyncLocation };
+    async function canAutoLocate(perms) {
+      if (!perms || typeof perms.query !== "function") return false;
+      try {
+        const res = await perms.query({ name: "geolocation" });
+        return !!(res && res.state === "granted");
+      } catch (e) { return false; }
+    }
+
+    return { buildPayload, isCoordLabel, shouldSyncLocation, canAutoLocate };
   })();
   if (typeof module !== "undefined" && module.exports) module.exports = SettingsMath;
 
@@ -428,9 +436,10 @@
         } catch (e) {}
         return fallback;
       }
-      function syncLocationOnOpen(currentName) {
+      async function syncLocationOnOpen(currentName) {
         if (autoLocationChecked || !canGeolocate()) return;
         autoLocationChecked = true;
+        if (!(await SettingsMath.canAutoLocate(navigator.permissions))) return;
         navigator.geolocation.getCurrentPosition(async (position) => {
           const lat = Number(position.coords.latitude.toFixed(2));
           const lon = Number(position.coords.longitude.toFixed(2));

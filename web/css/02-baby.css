@@ -1,71 +1,116 @@
-  /* ---------- a baby ---------- */
-  /* --pet is the size on the strip */
+  /* ---------- a baby (1B Chibi Vinyl) ---------- */
+  /* --pet is the width on the strip */
   .pet { position: relative; width: var(--pet, 64px); cursor: pointer; }
-  .pet svg { width: 100%; display: block; overflow: visible; shape-rendering: crispEdges; }
+  .pet svg { width: 100%; display: block; overflow: visible; shape-rendering: geometricPrecision; }
   .body { fill: var(--c); }
-  .eye { fill: #000; }
-  .shine { fill: #fff; opacity: 0; transition: opacity .6s; }
-  .eyes, .gaze, .baby rect, .eye, .brows rect { transform-box: fill-box; }
+  .eye { fill: var(--eye, #fff4df); }
+  .shine { fill: #fff; opacity: .82; }
+  .eyes, .gaze, .baby, .eye, .brows rect, .armL, .armR, .legA, .legB,
+  .thruster, .agy-shadow, .agy-star, .umb-sway, .star, .sweat, .puffs circle { transform-box: fill-box; }
   .eyes { transform-origin: center; }
-  .eye { transform-origin: center; transition: transform .4s; }
+  .eye { transform-origin: center; transition: transform .35s ease; }
   .gaze { transition: transform .35s ease; }
   .bubble, .heart {
-    position: absolute; left: 50%; top: -16%;
+    position: absolute; left: 50%; top: -10%;
     transform: translateX(-50%);
-    font-weight: 700; font-size: calc(var(--pet, 64px) * .3); color: var(--c);
-    white-space: nowrap; opacity: 0; transition: opacity .4s; pointer-events: none;
+    font-weight: 800; font-size: calc(var(--pet, 64px) * .28); color: var(--c);
+    white-space: nowrap; opacity: 0; transition: opacity .35s; pointer-events: none;
   }
-  /* the name tag: a pill in the pet's colour, under it */
+  /* the name tag: a pill in the pet's colour, under the ground line */
   .caption {
-    /* out of the walker's own box, so the walker is only as wide as the pet */
     position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
     width: max-content; max-width: var(--tag-max, 120px); overflow: hidden; text-overflow: ellipsis;
-    text-align: center; margin-top: 4px; padding: 3px 9px; border-radius: 10px;
+    text-align: center; margin-top: 1px; padding: 3px 9px; border-radius: 10px;
     font-size: 12px; font-weight: 600; line-height: 16px;
-    background: color-mix(in srgb, var(--c) 16%, transparent);
-    color: color-mix(in srgb, var(--c) 62%, #fff);
+    background: color-mix(in srgb, var(--c) 18%, transparent);
+    color: color-mix(in srgb, var(--c) 56%, #fff);
     white-space: nowrap; transition: opacity .8s, translate .12s linear;
   }
-  .zzz { opacity: 0; fill: var(--dim); font-size: 2.2px; font-weight: 700; }
-  .zzz text { animation: float 4s linear infinite; }
-  .zzz text:nth-child(2) { animation-delay: 2s; }
-  .sweat { opacity: 0; fill: var(--blue); }
+  .zzz { opacity: 0; fill: #94a3b8; font-size: 12px; font-weight: 700; }
+  .zzz text:nth-child(1) { animation: float 3.4s linear infinite; }
+  .zzz text:nth-child(2) { font-size: 14.5px; animation: float 3.4s linear infinite 1.7s; }
+  .sweat { opacity: 0; fill: #60a5fa; stroke: #bae6fd; stroke-width: .7; }
 
   /* what he wears and holds, and his faces; switched on by classes */
-  .hat, .prop, .acc, .brows, .mouth, .smile, .puffs, .star, .tongue { display: none; }
+  .hat, .prop, .acc, .brows, .mouth, .smile, .puffs, .star, .xeye,
+  .happy-eyes, .sleep-eyes, .focus-dots { display: none; }
   .pet.h-hardhat .hardhat, .pet.h-nightcap .nightcap, .pet.h-party .party,
-  .pet.p-read .p-read, .pet.p-edit .p-edit, .pet.p-web .p-web, .pet.p-umbrella .p-umbrella,
-  .mini.p-umbrella .p-umbrella,
+  .pet.p-read .p-read, .pet.p-edit .p-edit, .pet.p-web .p-web,
+  .pet.p-umbrella .p-umbrella, .mini.p-umbrella .p-umbrella,
   .pet.a-sun .sun, .pet.a-scarf .scarf { display: inline; }
-  .pet.x-nervous .brows, .pet.x-sad .brows { display: inline; }
-  .pet.x-focus .tongue { display: inline; }
-  .brows rect { transform-origin: center; transition: transform .4s; }
-  .pet.x-nervous .brL, .pet.x-sad .brL { transform: rotate(-16deg); }
-  .pet.x-nervous .brR, .pet.x-sad .brR { transform: rotate(16deg); }
-  .pet.x-focus .eye { transform: translateY(.35px) scaleY(.85); }
-  .pet.x-sad .eye { transform: scaleY(.55) translateY(.4px); }
-  .pet.x-nervous .sweat, .pet.x-sad .sweat { opacity: 1; animation: drip 2s ease-in infinite; }
-  .pet.x-nervous .eyes { animation: look 1.2s steps(1) infinite; }
+
+  /* Hide Antigravity's floating star crest when wearing a hat or umbrella so they never collide */
+  .pet.agy.h-hardhat .agy-star,
+  .pet.agy.h-nightcap .agy-star,
+  .pet.agy.h-party .agy-star,
+  .pet.agy.p-umbrella .agy-star { display: none; }
+
+  /* Calm, professional focused working face (level compact eyes scanning gently + 3 thinking dots) */
+  .pet.x-focus:not(.x-nervous):not(.x-sad):not(.done):not(.failed):not(.sleep) .focus-dots { display: inline; }
+  .pet.x-focus:not(.x-nervous):not(.x-sad):not(.done):not(.failed):not(.sleep) .eye { transform: translateY(-1px) scale(1.08, .74); }
+  .pet.x-focus:not(.x-nervous):not(.x-sad):not(.done):not(.failed):not(.sleep) .shine { transform: translateY(-1px) scale(.92); }
+  .pet.x-focus:not(.x-nervous):not(.x-sad):not(.done):not(.failed):not(.sleep) .cheek { opacity: 0; }
+  .focus-dots circle { fill: var(--eye-glow, #fbbf24); }
+  .focus-dots .td1 { animation: thinkdot 1.35s ease-in-out infinite; }
+  .focus-dots .td2 { animation: thinkdot 1.35s ease-in-out infinite .22s; }
+  .focus-dots .td3 { animation: thinkdot 1.35s ease-in-out infinite .44s; }
+
+  /* Nervous & at-limit expressions */
+  .pet.x-nervous .brows, .pet.x-sad .brows, .pet.needs .brows { display: inline; }
+  .brows rect { fill: var(--eye, #fff4df); transform-origin: center; transition: transform .35s; }
+  .pet.x-nervous .brL, .pet.x-sad .brL, .pet.needs .brL { transform: rotate(-14deg); }
+  .pet.x-nervous .brR, .pet.x-sad .brR, .pet.needs .brR { transform: rotate(14deg); }
+  .pet.x-sad .eye { transform: scaleY(.54) translateY(2.2px); opacity: .85; }
+  .pet.x-sad .shine { opacity: 0; }
+  .pet.x-nervous .sweat, .pet.x-sad .sweat { opacity: 1; animation: drip 1.8s ease-in infinite; }
+  .pet.x-nervous .eyes { animation: look 1.3s ease-in-out infinite; }
   .pet.x-sad .mouth, .pet.x-sad .puffs { display: inline; }
-  .puffs rect { fill: #cfcac2; opacity: 0; transform-box: fill-box; animation: puff 1.6s ease-out infinite; }
-  .puffs rect:nth-child(2) { animation-delay: .8s; }
+  .puffs circle { fill: #cbd5e1; opacity: 0; animation: puff 1.6s ease-out infinite; }
+  .puffs circle:nth-child(2) { animation-delay: .8s; }
   .pet.x-sad .baby { animation: pant 1.6s ease-in-out infinite !important; }
-  .pet.x-star .eye, .pet.x-star .shine { display: none; }
-  .pet.x-star .star { display: inline; animation: twinkle .8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-  .star rect { fill: #ffd75e; }
-  .pet.done .smile, .walker.petting .smile, .walker.r-love .smile, .walker.stretch .smile,
-  .walker.r-giggle .smile { display: inline; }
-  .walker.petting .tongue, .walker.r-love .tongue, .walker.stretch .tongue, .walker.r-giggle .tongue { display: none; }
-  .walker.near .sun, .walker.near .brows, .walker.near .prop, .walker.near .hat { display: none; }
-  .pet.sleep .sun, .walker.petting .sun { display: none; }
 
-  /* little helpers for subagents, in their parent's colour */
+  /* Starry eyes on long-task completion */
+  .pet.x-star .eye, .pet.x-star .shine, .pet.x-star .happy-eyes { display: none !important; }
+  .pet.x-star .star { display: inline; animation: twinkle .9s ease-in-out infinite; transform-origin: center; }
+  .star path { fill: #ffd75e; }
+
+  /* Failed state (X eyes + frown) */
+  .pet.failed .eye, .pet.failed .shine, .pet.failed .eye-glow, .pet.failed .cheek { display: none; }
+  .pet.failed .xeye, .pet.failed .mouth { display: inline; }
+  .xeye line { stroke: #ff8a8a; stroke-width: 2.5; stroke-linecap: round; }
+
+  /* Happy crescent eyes & smile (done, love, petting, stretch, giggle, celebrate) */
+  .happy-eyes path, .sleep-eyes path, .smile path, .mouth path {
+    fill: none; stroke: var(--eye, #fff4df); stroke-linecap: round;
+  }
+  .happy-eyes path { stroke-width: 2.8; }
+  .sleep-eyes path { stroke-width: 2.6; opacity: .82; }
+  .smile path, .mouth path { stroke-width: 2; }
+
+  .pet.done:not(.x-star) .eyes, .walker.petting:not(.dozing) .eyes,
+  .walker.r-love .eyes, .walker.stretch .eyes, .walker.r-giggle .eyes,
+  .walker.r-celebrate .eyes { display: none; }
+  .pet.done:not(.x-star) .happy-eyes, .walker.petting:not(.dozing) .happy-eyes,
+  .walker.r-love .happy-eyes, .walker.stretch .happy-eyes, .walker.r-giggle .happy-eyes,
+  .walker.r-celebrate .happy-eyes { display: inline; }
+
+  .pet.done .smile, .walker.petting:not(.dozing) .smile, .walker.r-love .smile,
+  .walker.stretch .smile, .walker.r-giggle .smile, .walker.r-celebrate .smile { display: inline; }
+
+  /* Sleeping / dozing eyes */
+  .pet.sleep .eyes, .walker.dozing .eyes { display: none; }
+  .pet.sleep .sleep-eyes, .walker.dozing .sleep-eyes { display: inline; }
+  .pet.sleep .cheek, .pet.sleep .sun, .walker.petting .sun { display: none; }
+  .walker.petting .focus-dots, .walker.r-love .focus-dots, .walker.stretch .focus-dots,
+  .walker.r-giggle .focus-dots, .walker.r-celebrate .focus-dots { display: none !important; }
+
+  /* Little helpers for subagents (Claude: head+boots only; Antigravity: floating mini head) */
   .minis { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; transition: opacity .6s; }
-  /* each helper walks on its own, at its own pace, to spots around its parent */
-  .mini { position: absolute; left: 0; top: 0; width: var(--mini, 26px); transition: opacity .6s; }
+  .mini { position: absolute; left: 0; top: 0; width: var(--mini, 28px); transition: opacity .6s; }
   .mini.faceL svg { transform: scaleX(-1); }
-  .mini svg { width: 100%; display: block; overflow: visible; shape-rendering: crispEdges; }
-  .mini:not(.robot) .m { animation: bob 1.6s ease-in-out infinite; }
-  .mini.walking .legA { animation: step .3s steps(1) infinite; }
-  .mini.walking .legB { animation: step .3s steps(1) infinite .15s; }
-
+  .mini svg { width: 100%; display: block; overflow: visible; shape-rendering: geometricPrecision; }
+  .mini.claude .m { transform-box: fill-box; transform-origin: 50% 100%; animation: helperhop 1.9s ease-in-out infinite; }
+  .mini.agy .m { transform-box: fill-box; transform-origin: center; animation: helperhover 2.3s ease-in-out infinite; }
+  .mini.agy .m-shadow { transform-box: fill-box; transform-origin: center; animation: hovershadow 2.3s ease-in-out infinite; }
+  .mini.claude.walking .legA { animation: step .34s ease-in-out infinite; }
+  .mini.claude.walking .legB { animation: step .34s ease-in-out infinite .17s; }

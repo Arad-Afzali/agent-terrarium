@@ -1,33 +1,62 @@
-  /* ---------- the other characters (Looks and sound, Character) ---------- */
+  /* ---------- 1B Chibi Vinyl: Claude (Pip-C) vs Antigravity (Lumi-A) ---------- */
   .body2 { fill: color-mix(in srgb, var(--c) 72%, #000); }
-  .legA, .legB, .tail, .lift { transform-box: fill-box; }
-  /* the robots' eyes and faces glow on their screen */
-  .pet.robot .eye { fill: #8ff0ff; }
-  .pet.robot .brows, .pet.robot .smile, .pet.robot .mouth { fill: #8ff0ff; }
-  .pet.robot .tongue rect:first-child { fill: #8ff0ff; }
-  /* Pocket bot: the antenna light shows the mood */
-  .bulb { fill: #7be08a; }
-  .pet.working .bulb, .mini.working .bulb { fill: #f5ce5a; animation: blinkfast .5s steps(1) infinite; }
-  .pet.needs .bulb, .pet.failed .bulb { fill: #ff6b6b; animation: blinkfast .3s steps(1) infinite; }
-  .pet.sleep .bulb { fill: #34383f; }
-  /* Trundle: the treads roll while he drives */
-  .tB { opacity: 0; }
-  .walker.walking .tA, .mini.walking .tA { animation: tread .3s steps(1) infinite; }
-  .walker.walking .tB, .mini.walking .tB { animation: tread .3s steps(1) infinite -.15s; }
-  /* Loaf: the tail */
-  .tail { transform-origin: 0% 100%; transition: transform .6s; }
-  .pet.working .tail, .mini.working .tail { animation: swish .6s ease-in-out infinite; }
-  .pet.needs .tail { animation: swish .25s ease-in-out infinite; }
-  .pet.sleep .tail { transform: rotate(25deg); }
-  @keyframes blinkfast { 0%,100% { opacity: 1; } 50% { opacity: .2; } }
-  @keyframes tread { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
-  /* sunglasses on a dark screen: give them a glowing rim */
-  .pet.robot .acc.sun rect[fill="#111"] { stroke: #8ff0ff; stroke-width: .15; }
-  /* no arm to knock with: the whole character bumps the glass */
-  .walker.knockhit .pet:not(.arms) svg { transform: translate(2%, -2%) rotate(3deg); }
-  /* Pip's lift only pops up a little, so it never covers the face */
-  .k-pip .lift { animation-name: liftwave !important; }
-  .walker.held .k-pip .lift { transform: translateY(-.8px); }
-  @keyframes liftwave { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-.8px); } }
-  @keyframes swish { 0%,100% { transform: rotate(-14deg); } 50% { transform: rotate(10deg); } }
 
+  /* Claude vs Antigravity head & scarf vertical alignment (Claude head y=20, Agy head y=18) */
+  .pet.agy .head-fx, .pet.agy .scarf { transform: translateY(-3px); }
+
+  /* Knit scarf colours: warm crimson for Claude, cool sapphire for Antigravity */
+  .scarf-band, .scarf-tail { fill: #d94f4f; stroke: #962929; stroke-width: 1; }
+  .scarf-rib { stroke: #962929; stroke-width: 1.7; opacity: .52; }
+  .pet.agy .scarf-band, .pet.agy .scarf-tail { fill: #3b82f6; stroke: #1d4ed8; }
+  .pet.agy .scarf-rib { stroke: #1d4ed8; }
+
+  /* Sunglasses frame tint */
+  .acc.sun rect.sunL, .acc.sun rect.sunR { stroke: #ffd29d; stroke-width: 1.5; }
+  .acc.sun rect.sunB { fill: #ffd29d; }
+  .pet.agy .acc.sun rect.sunL, .pet.agy .acc.sun rect.sunR { stroke: #6ef3ff; }
+  .pet.agy .acc.sun rect.sunB { fill: #6ef3ff; }
+
+  /* Edit tool variant: warm wooden pencil for Claude, luminous stylus for Antigravity */
+  .edit-agy { display: none; }
+  .pet.agy .edit-claude { display: none; }
+  .pet.agy .edit-agy { display: inline; }
+  .stylus-glow { fill: var(--eye-glow, #5eeeff); }
+
+  /* Resting arm angles + automatic raise for left-hand umbrella & right-hand tool */
+  .pet.claude .armL { transform-origin: 85% 22%; transform: rotate(22deg); transition: transform .28s ease; }
+  .pet.claude .armR { transform-origin: 15% 22%; transform: rotate(-22deg); transition: transform .28s ease; }
+  .pet.claude.p-umbrella .armL { transform: rotate(44deg); }
+  .pet.claude.p-read .armR, .pet.claude.p-edit .armR, .pet.claude.p-web .armR { transform: rotate(-44deg); }
+
+  .pet.agy .armL { transform-origin: 85% 22%; transform: rotate(20deg); transition: transform .28s ease; }
+  .pet.agy .armR { transform-origin: 15% 22%; transform: rotate(-20deg); transition: transform .28s ease; }
+  .pet.agy.p-umbrella .armL { transform: rotate(40deg); }
+  .pet.agy.p-read .armR, .pet.agy.p-edit .armR, .pet.agy.p-web .armR { transform: rotate(-40deg); }
+
+  /* Antigravity levitation physics: floating body, pulsing floor ring, glowing thruster & star crest */
+  .pet.agy .baby { transform-origin: 50% 50%; animation: hoverfloat 2.8s ease-in-out infinite; }
+  .pet.agy .agy-shadow { transform-origin: center; animation: hovershadow 2.8s ease-in-out infinite; }
+  .pet.agy .thruster { transform-origin: 50% 0%; animation: thrusterhum .38s ease-in-out infinite; }
+  .pet.agy .agy-star { transform-origin: center; animation: startwinkle 2.3s ease-in-out infinite; }
+  .pet.agy.sleep .baby { animation: hoverfloat 5.2s ease-in-out infinite; }
+  .pet.agy.sleep .agy-shadow { animation: hovershadow 5.2s ease-in-out infinite; }
+  .pet.agy.sleep .thruster { opacity: .26; animation-duration: 2.2s; }
+
+  /* Storm wind sway on the left-hand umbrella around its hand pivot */
+  .umb-sway { transform-origin: 0px 0px; }
+  .pet.storm-wind .umb-sway { animation: windsway 1.6s ease-in-out infinite; }
+
+  /* Legacy custom character compatibility (16x10 pixel art in ~/.agent-terrarium/character.json) */
+  .pet.k-custom svg { shape-rendering: crispEdges; }
+  .pet.k-custom .head-fx, .pet.k-custom .scarf { transform: none; }
+  .pet.k-custom .eye { fill: #000; }
+  .pet.k-custom.robot .eye { fill: #8ff0ff; }
+  .pet.k-custom .shine, .pet.k-custom .eye-glow, .pet.k-custom .focus-dots,
+  .pet.k-custom .happy-eyes, .pet.k-custom .sleep-eyes { display: none !important; }
+  .pet.k-custom.sleep .eyes { display: inline !important; transform: scaleY(.25); transform-origin: 50% 45%; }
+
+  @keyframes hoverfloat  { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @keyframes hovershadow { 0%,100% { transform: scaleX(1); opacity: .78; } 50% { transform: scaleX(.8); opacity: .42; } }
+  @keyframes thrusterhum { 0%,100% { transform: scaleY(1); opacity: .9; } 50% { transform: scaleY(1.26); opacity: .56; } }
+  @keyframes startwinkle { 0%,100% { opacity: .35; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.18); } }
+  @keyframes windsway    { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(-9deg); } }

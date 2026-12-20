@@ -154,7 +154,7 @@
       }
       function avatar(parent, c) {
         const av = node("ag-av", parent);
-        av.appendChild(babyIcon(colorOf(c)));
+        av.appendChild(babyIcon(colorOf(c), isAgy(c)));
         return av;
       }
 

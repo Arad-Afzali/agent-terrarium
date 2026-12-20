@@ -54,22 +54,37 @@
      live in it and nowhere else. It takes touches (petting), the grid above it
      keeps its own. The sizes are the design's: tablet, then phone. */
   #strip {
-    --pet: 44px; --mini: 18px; --ground: 40px; --tag-max: 84px;
+    --pet: 46px; --mini: 22px; --ground: 40px; --tag-max: 84px;
     position: absolute; z-index: 1; overflow: hidden;
     top: 77%; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
     bottom: max(24px, calc(env(safe-area-inset-bottom) + 8px));
     border-radius: 26px; background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .07);
+    transition: background .8s ease, border-color .8s ease;
   }
-  /* the close-up leaves the strip for this layer, over the widgets */
+  #strip.wx-storm {
+    background: radial-gradient(125% 90% at 50% 0%, rgba(30, 41, 59, .42) 0%, rgba(15, 23, 42, .22) 55%, rgba(255, 255, 255, .02) 100%);
+    border-color: rgba(148, 163, 184, .18);
+  }
   #over { position: fixed; inset: 0; z-index: 8; pointer-events: none; }
   #ground {
     position: absolute; left: 0; right: 0; bottom: 0; height: var(--ground);
-    background: rgba(255, 255, 255, .04); border-top: 1px solid rgba(255, 255, 255, .07);
+    background: rgba(255, 255, 255, .04); border-top: 1px solid rgba(255, 255, 255, .08);
+    transition: background .8s ease, border-color .8s ease;
   }
+  #strip.wx-snow #ground {
+    background: linear-gradient(180deg, rgba(219, 234, 254, .13) 0%, rgba(255, 255, 255, .02) 100%);
+    border-top-color: rgba(226, 232, 240, .34);
+  }
+  #snow-drifts {
+    display: none; position: absolute; left: 0; right: 0;
+    bottom: calc(var(--ground) - 3px); width: 100%; height: 18px;
+    pointer-events: none; z-index: 3;
+  }
+  #strip.wx-snow #snow-drifts { display: block; }
   #strip .caption { font-size: 11px; line-height: 15px; padding: 3px 8px; border-radius: 9px; }
   @media (min-width: 900px) {
     #strip {
-      --pet: 64px; --mini: 26px; --ground: 44px; --tag-max: 120px;
+      --pet: 64px; --mini: 28px; --ground: 44px; --tag-max: 120px;
       left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right));
       bottom: max(16px, env(safe-area-inset-bottom)); border-radius: 28px;
     }

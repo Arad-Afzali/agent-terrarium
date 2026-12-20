@@ -53,3 +53,84 @@ test("sunLayout centres each lens on its eye and covers the full eye for every b
     assert.ok(Math.abs((sun.B.x + sun.B.width) - sun.R.x) < 0.02, `${name}: bridge meets right lens`);
   }
 });
+
+test("1B visuals: Claude helper is head+boots only, umbrella is centered & behind head, no tap-jump or close-up", () => {
+  const { miniSvg, umbrellaParts } = (() => {
+    const ctx = {
+      settings: { pet: "pip" },
+      babies: [],
+      localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      document: { documentElement: { style: { setProperty: () => {} } } },
+    };
+    vm.runInNewContext(charsSrc + "\nthis._exports = { miniSvg, umbrellaParts };", ctx);
+    return ctx._exports;
+  })();
+
+  const claudeHelper = miniSvg(false, "#e8845c");
+  assert.match(claudeHelper, /class="legA"/, "Claude helper has left boot");
+  assert.match(claudeHelper, /class="legB"/, "Claude helper has right boot");
+  assert.doesNotMatch(claudeHelper, /class="torso"/, "Claude helper has no torso body");
+
+  const agyHelper = miniSvg(true, "#688bff");
+  assert.match(agyHelper, /class="thruster"/, "Antigravity helper has hover thruster");
+  assert.doesNotMatch(agyHelper, /class="legA"/, "Antigravity helper has no boots");
+
+  const umb = umbrellaParts(false);
+  assert.match(umb.back, /x1="0" y1="3" x2="0"/, "umbrella pole runs dead-center on x=0");
+  assert.match(umb.back, /M -42 -72 A 42 17\.5 0 0 1 42 -72/, "umbrella canopy is symmetric around x=0");
+  assert.match(umb.back, /cx="0"/, "umbrella top cap is centered on x=0");
+
+  // Umbrella back sits before .art in shell.html so the stick passes behind the head
+  assert.ok(shell.indexOf('p-umbrella-back') < shell.indexOf('class="art"'), "umbrella back renders behind head");
+
+  // No tap: jump and no double-tap close-up
+  const babySrc = fs.readFileSync(path.join(root, "web", "js", "05-baby.js"), "utf8");
+  const touchSrc = fs.readFileSync(path.join(root, "web", "js", "11-touch.js"), "utf8");
+  assert.doesNotMatch(babySrc, /"jump"/, "tap jump removed");
+  assert.doesNotMatch(babySrc, /closeUp\(/, "closeUp removed from 05-baby.js");
+  assert.doesNotMatch(touchSrc, /"close"/, "double-tap close-up removed from 11-touch.js");
+});
+
+test("looksFor: morning-only sunglasses, rain umbrella + right-hand tool coexist, limits isolated per provider", () => {
+  const renderSrc = fs.readFileSync(path.join(root, "web", "js", "02-render.js"), "utf8");
+  const baseCtx = {
+    settings: { tools: "on", weather: "on", acc: "on" },
+    isAgy: (c) => c >= 100,
+    isNight: () => false,
+    forecast: () => null,
+    weatherNow: () => ({ day: 1, kind: "clear", temp: 20 }),
+    data: {
+      usage: { five_hour: { pct: 100 }, seven_day: { pct: 20 } },
+      antigravity: { five_hour: { pct: 10 }, seven_day: { pct: 15 } },
+    },
+  };
+
+  function runLooks(hour, weather, chat) {
+    const FakeDate = class extends Date {
+      getHours() { return hour; }
+      getMonth() { return 5; }
+      getDate() { return 15; }
+    };
+    const ctx = { ...baseCtx, Date: FakeDate, weatherNow: () => weather, chat };
+    vm.runInNewContext(renderSrc + "\nthis._out = looksFor({ mood: chat.mood }, chat);", ctx);
+    return ctx._out;
+  }
+
+  // Morning (09:00) clear day gets sunglasses; afternoon (15:00) clear day does not
+  const morning = runLooks(9, { day: 1, kind: "clear", temp: 22 }, { c: 0, mood: "idle" });
+  const afternoon = runLooks(15, { day: 1, kind: "clear", temp: 22 }, { c: 0, mood: "idle" });
+  assert.match(morning, /\ba-sun\b/, "sunglasses on clear morning");
+  assert.doesNotMatch(afternoon, /\ba-sun\b/, "no sunglasses on clear afternoon");
+
+  // Rain + working tool keeps BOTH umbrella (left hand) and tool (right hand)
+  const rainyWork = runLooks(14, { day: 1, kind: "rain", temp: 14 }, { c: 0, mood: "working", tool: "edit" });
+  assert.match(rainyWork, /\bp-umbrella\b/, "umbrella active in rain");
+  assert.match(rainyWork, /\bp-edit\b/, "edit tool stays active alongside left-hand umbrella");
+
+  // Claude at 100% makes Claude sad, while Antigravity stays focused & unaffected
+  const claudeAtLimit = runLooks(14, { day: 1, kind: "cloudy", temp: 18 }, { c: 0, mood: "working", tool: "edit" });
+  const agyUnaffected = runLooks(14, { day: 1, kind: "cloudy", temp: 18 }, { c: 100, mood: "working", tool: "edit" });
+  assert.match(claudeAtLimit, /\bx-sad\b/, "Claude reflects Claude 100% limit");
+  assert.doesNotMatch(agyUnaffected, /\bx-sad\b/, "Antigravity unaffected by Claude 100% limit");
+  assert.match(agyUnaffected, /\bx-focus\b/, "Antigravity stays focused");
+});

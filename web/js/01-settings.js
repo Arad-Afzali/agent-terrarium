@@ -9,7 +9,7 @@
   let audio = null;
 
   // ---------- settings, kept on this phone only ----------
-  const settings = { pet: "pip", style: "pixel", sound: "on", acc: "on", weather: "on", knock: "on",
+  const settings = { pet: "pip", sound: "on", acc: "on", weather: "on", knock: "on",
                      tools: "on", helpers: "on", gauges: "cpu gpu mem heat swap" };
   try { Object.assign(settings, JSON.parse(localStorage.getItem("terrarium-settings") || "{}")); } catch (e) {}
   function saveSettings() {
@@ -21,21 +21,16 @@
     needs: "needs you", done: "done!", failed: "something broke",
   };
 
-  // Colours: the main baby is always the brand colour. Other chats get the
-  // same softness and brightness with another hue.
-  const HUES = [205, 145, 265, 45, 330, 180];
-  // Antigravity's chats are numbered from 100 by the Mac and wear their own
-  // brighter colours, whichever pet they get: hues in the gaps between the
-  // ones above, so an Antigravity pet never looks like a Claude one.
-  const AGY_C = 100, AGY_HUES = [235, 298, 112, 18];
+  // Colours: Claude chats use warm/earthy vinyl tones; Antigravity chats (c >= 100)
+  // use cool cosmic tones so both providers stay unmistakable even with several chats open.
+  const CLAUDE_COLORS = ["#e8845c", "#5ec4a4", "#e6b450", "#e07594", "#7db5e8", "#b99cf0"];
+  const AGY_C = 100;
+  const AGY_COLORS = ["#688bff", "#a872f7", "#38b6d9", "#5fd18d"];
   function isAgy(c) { return c >= AGY_C; }
   function colorFor(c, main) {
-    const k = kind();
-    if (isAgy(c)) return "hsl(" + AGY_HUES[(c - AGY_C) % AGY_HUES.length] + ", 78%, 66%)";
-    if (main) return k.color;
-    const near = (h) => Math.min(Math.abs(h - k.hue), 360 - Math.abs(h - k.hue)) < 26;
-    const hues = HUES.filter((h) => !near(h));
-    return "hsl(" + hues[(c - 1 + hues.length) % hues.length] + ", 63%, 60%)";
+    if (isAgy(c)) return AGY_COLORS[(c - AGY_C) % AGY_COLORS.length];
+    if (main) return kind().color;
+    return CLAUDE_COLORS[(c || 0) % CLAUDE_COLORS.length];
   }
 
   function isNight() { const h = new Date().getHours(); return h >= 23 || h < 7; }

@@ -28,14 +28,22 @@
       this.minis = document.createElement("div");
       this.minis.className = "minis";
       babiesEl.appendChild(this.minis);
-      setArt(this.pet);
       this.setColor();
-      applyStyle(this.el);
     }
     setColor() {
+      const agy = isAgy(this.c);
       const c = colorFor(this.c, this.main);
       this.el.style.setProperty("--c", c);
       this.minis.style.setProperty("--c", c);
+      setArt(this.pet, agy, c);
+      this.minis.querySelectorAll(".mini").forEach((m) => {
+        const prev = m.querySelector(".m");
+        const delay = prev ? prev.style.animationDelay : "";
+        m.innerHTML = miniSvg(agy, c);
+        const cur = m.querySelector(".m");
+        if (cur && delay) cur.style.animationDelay = delay;
+        if (typeof syncMiniClass === "function") syncMiniClass(m);
+      });
     }
     poke() { this.v++; if (this.wakeUp) this.wakeUp(); }
     nap(ms) {
@@ -165,110 +173,9 @@
       this.el.classList.remove("faceL", "faceR");
     }
 
-    // Double-tap: he leaves the strip, walks to the middle of the screen, then
-    // up to it until he fills it, looks at you, glances around, and walks back
-    // to the same spot in the strip. He crosses to a layer over the widgets
-    // for it (the strip clips what is in it).
-    async closeUp() {
-      knockBusy = true;
-      this.tv = this.v;
-      const el = this.el, home = { x: this.pos.x, y: this.pos.y };
-      const pw = this.pet.offsetWidth;
-      const at = strip.getBoundingClientRect();
-      const ox = at.left + strip.clientLeft, oy = at.top + strip.clientTop;
-      el.classList.add("close", "knocking");
-      el.style.setProperty("--pet", pw + "px");
-      this.minis.style.opacity = 0;
-      document.getElementById("over").appendChild(el);
-      this.set(home.x + ox, home.y + oy, 1, 0);
-      // the same moves as in the strip, on the screen's own coordinates
-      const go = async (p, pace) => {
-        const from = new DOMMatrix(getComputedStyle(el).transform);
-        const dist = Math.hypot(p.x - from.e, p.y - from.f);
-        if (dist < 2 || reducedMotion()) {
-          el.classList.remove("walking", "faceL", "faceR");
-          this.set(p.x, p.y, 1, 0);
-          return;
-        }
-        const ms = dist / pace * 1000;
-        el.classList.toggle("faceL", p.x < from.e - 1);
-        el.classList.toggle("faceR", p.x > from.e + 1);
-        el.classList.add("walking");
-        this.set(p.x, p.y, 1, ms, "linear");
-        await this.waitMove(ms, false);
-        this.set(p.x, p.y, 1, 0);
-        el.classList.remove("walking", "faceL", "faceR");
-      };
-      const g = geo();
-      // the point between his eyes, inside the walker (see the svg viewBox)
-      const cx = pw * .5, cy = pw * 7 / 18;
-      // he stops with that point in the middle of the screen
-      const mid = { x: g.W / 2 - cx, y: g.H / 2 - cy };
-      await go(mid, speed() * 1.5);
-      await pause(700);
-
-      // How big one of his pixels gets: enough for his body to cover the whole
-      // screen (6 pixels each side of that point, 3 above it).
-      const u = Math.max(g.W / 12, g.H / 6) * 1.06;
-      const S = u / (pw / 18);
-      const es = Math.min(1, g.W * .18 / u);                 // eye size
-      const dx = Math.max(0, (5 * u - g.W * .42) / 2 / u);   // eyes move together
-      el.style.setProperty("--es", es);
-      el.style.setProperty("--dx", dx + "px");
-
-      // He grows around that point, so it stays put while he comes closer.
-      // Each frame he is drawn fresh at his real size: a scaled-up layer is
-      // a blown-up picture and goes blurry.
-      el.classList.add("walking", "near");
-      await this.grow(pw, cx, cy, mid, 1, S, 3400, (k) => k * k * k);
-      el.classList.remove("walking");
-      el.classList.add("stare");
-      await pause(1800);
-      el.classList.add("faceL"); await pause(900);
-      el.classList.replace("faceL", "faceR"); await pause(900);
-      el.classList.remove("faceR"); await pause(2400);
-      el.classList.remove("stare", "near");
-      el.classList.add("walking");
-      await this.grow(pw, cx, cy, mid, S, 1, 3000, (k) => 1 - (1 - k) * (1 - k) * (1 - k));
-      this.pet.style.width = "";
-      this.set(mid.x, mid.y, 1, 0);
-      el.classList.remove("walking");
-      // back to the same spot in the strip (as it is now: the screen may have turned)
-      const now = strip.getBoundingClientRect();
-      const back = this.inside(home);
-      await go({ x: back.x + now.left + strip.clientLeft, y: back.y + now.top + strip.clientTop }, speed());
-      babiesEl.appendChild(el);
-      el.style.removeProperty("--pet");
-      el.classList.remove("close", "knocking");
-      this.pos = back;
-      this.set(back.x, back.y, 1, 0);
-      this.minis.style.opacity = "";
-      this.keepMinis();
-      this.tv = this.v;
-      knockBusy = false;
-    }
-
-    // size him from a to b times his width over ms, keeping the point
-    // (cx, cy) inside him fixed at the same place on the screen
-    grow(pw, cx, cy, mid, a, b, ms, ease) {
-      return new Promise((done) => {
-        const t0 = performance.now();
-        const step = (now) => {
-          const k = Math.min(1, (now - t0) / ms);
-          const s = a + (b - a) * ease(k);
-          this.pet.style.width = pw * s + "px";
-          this.set(mid.x + cx - s * cx, mid.y + cy - s * cy, 1, 0);
-          if (k < 1) requestAnimationFrame(step);
-          else done();
-        };
-        requestAnimationFrame(step);
-      });
-    }
-
-    // a little show; want names one (a tap leaves the pick to him)
+    // a little show; want names one (a tap leaves the pick to him; no tap-jump or close-up)
     async react(want) {
-      if (want === "close") { if (!knockBusy) await this.closeUp(); return; }
-      const kinds = this.mood === "sleep" ? ["wake"] : ["jump", "spin", "wave", "love", "giggle"];
+      const kinds = this.mood === "sleep" ? ["wake"] : ["wave", "love", "spin", "giggle"];
       let k = kinds[Math.floor(Math.random() * kinds.length)];
       if (k === this.lastReaction && kinds.length > 1) k = kinds[(kinds.indexOf(k) + 1) % kinds.length];
       if (kinds.includes(want)) k = want;
@@ -400,14 +307,13 @@
       while (live().length < n) {
         const m = document.createElement("div");
         m.className = "mini";
-        m.innerHTML = miniSvg();
+        m.innerHTML = miniSvg(isAgy(this.c), colorFor(this.c, this.main));
         const i = live().length;
         m.baby = this;
         m.pace = .85 + Math.random() * .3;   // brisk enough to stay close to mother
         m.placed = false;
         m.entering = true;
         m.querySelector(".m").style.animationDelay = (i * .17) + "s";
-        applyStyle(m);
         syncMiniClass(m);
         box.appendChild(m);
         added = true;
@@ -444,7 +350,7 @@
       if (this.petting && typeof stopPet === "function") stopPet(this);
       this.held = false;
       this.el.classList.remove("held", "plop", "knockhit", "stretch",
-        "r-jump", "r-spin", "r-wave", "r-love", "r-giggle", "r-wake");
+        "r-spin", "r-wave", "r-love", "r-giggle", "r-wake", "r-celebrate");
       const leaveMax = this.setMinis(0);
       rebalancePets();
       this.poke();
@@ -536,7 +442,8 @@
     if (m.classList.contains("bye")) keep.push("bye");
     else keep.push("working");
     if (typeof isRainyWeather === "function" && isRainyWeather()) keep.push("p-umbrella");
-    const cls = "mini " + kindClass() + (keep.length ? " " + keep.join(" ") : "");
+    const agy = !!(m.baby && isAgy(m.baby.c));
+    const cls = "mini " + kindClass(agy) + (keep.length ? " " + keep.join(" ") : "");
     if (m.className !== cls) m.className = cls;
   }
   // where a helper is on the screen right now, even halfway through a walk

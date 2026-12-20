@@ -12,7 +12,7 @@
     width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, .07);
     display: flex; align-items: center; justify-content: center; flex: none;
   }
-  .ag-av svg { width: 30px; height: auto; shape-rendering: crispEdges; }
+  .ag-av svg { width: 30px; height: auto; shape-rendering: geometricPrecision; }
   .ag-txt { min-width: 0; flex: 1; }
   .ag-name { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ag-what { display: block; font-size: 13px; color: var(--w-muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -79,7 +79,7 @@
   .tile.m .ag-row.more .ag-name { color: #d6d0c6; }
   .tile.m .ag-row.more .ag-what { color: var(--w-grey); font-weight: 500; font-size: 10px; }
   .tile.m .ag-av { width: 24px; height: 24px; }
-  .tile.m .ag-av svg { width: 16px; }
+  .tile.m .ag-av svg { width: 20px; }
   .tile.m .ag-name { font-size: 12px; line-height: 1.15; }
   .tile.m .ag-what { font-size: 10.5px; line-height: 1.2; font-weight: 600; margin-top: 1px; }
   .tile.m .ag-what.active { color: var(--w-blue); }

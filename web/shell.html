@@ -20,10 +20,25 @@
 <!-- build:css -->
 </style>
 </head>
-<body class="pixel">
+<body>
 <div id="safe"></div>
 <div id="widgets"></div>
-<div id="strip"><div id="ground"></div><canvas id="sky"></canvas><div id="babies"></div></div>
+<div id="strip">
+  <div id="ground"></div>
+  <svg id="snow-drifts" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="snow-dr-g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f1f5f9" stop-opacity="0.9"/>
+        <stop offset="55%" stop-color="#cbd5e1" stop-opacity="0.68"/>
+        <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.18"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 24 L0 16 Q55 7, 130 14 Q210 20, 290 10 Q380 4, 470 14 Q560 21, 650 11 Q740 5, 835 14 Q920 20, 1000 12 L1000 24 Z" fill="url(#snow-dr-g)"/>
+    <path d="M0 16 Q55 7, 130 14 Q210 20, 290 10 Q380 4, 470 14 Q560 21, 650 11 Q740 5, 835 14 Q920 20, 1000 12" fill="none" stroke="#ffffff" stroke-width="1.4" opacity="0.68"/>
+  </svg>
+  <canvas id="sky"></canvas>
+  <div id="babies"></div>
+</div>
 
 <div id="over"></div>
 
@@ -35,107 +50,124 @@
 <div class="walker"><div class="pet">
   <div class="bubble">!</div>
   <div class="heart">♥</div>
-  <svg viewBox="-1 -3 18 15" aria-label="Your coding agent">
+  <svg viewBox="-6 -22 132 150" aria-label="Your coding agent">
+    <defs class="art-defs"></defs>
+    <g class="floor-shadow"></g>
     <g class="baby">
-      <!-- legs, arms and body: the chosen character, see KINDS -->
+      <!-- Left-hand rain umbrella behind the head (3D depth: stick never crosses face/visor) -->
+      <g class="prop p-umbrella p-umbrella-back"></g>
+      <!-- Body, grounded boots / levitating thruster, arms, head and visor: set by setArt() -->
       <g class="art"></g>
-      <!-- scarf for cold days -->
+      <!-- Left-hand umbrella J-hook grip emerging below the fist -->
+      <g class="prop p-umbrella p-umbrella-grip"></g>
+      <!-- Knit winter scarf wrapped around the neck -->
       <g class="acc scarf">
-        <rect x="1.7" y="6.4" width="12.6" height="1" fill="#c94a4a"/>
-        <rect x="2.6" y="6.4" width=".6" height="1" fill="#a83a3a"/>
-        <rect x="4.2" y="6.4" width=".6" height="1" fill="#a83a3a"/>
-        <rect x="5.8" y="6.4" width=".6" height="1" fill="#a83a3a"/>
-        <rect x="7.4" y="6.4" width=".6" height="1" fill="#a83a3a"/>
-        <rect x="9" y="6.4" width=".6" height="1" fill="#a83a3a"/>
-        <rect x="10.6" y="6.4" width=".6" height="1" fill="#a83a3a"/>
-        <rect x="12.2" y="6.4" width=".6" height="1" fill="#a83a3a"/>
-        <rect x="13.4" y="6.4" width="1.5" height="2.1" fill="#c94a4a"/>
-        <rect x="13.4" y="7.4" width="1.5" height=".3" fill="#e8e4dc"/>
-        <rect x="13.4" y="7.95" width="1.5" height=".3" fill="#e8e4dc"/>
-        <rect x="13.45" y="8.5" width=".35" height=".45" fill="#e8e4dc"/>
-        <rect x="13.98" y="8.5" width=".35" height=".45" fill="#e8e4dc"/>
-        <rect x="14.5" y="8.5" width=".35" height=".45" fill="#e8e4dc"/>
+        <rect class="scarf-band" x="34" y="64" width="52" height="10" rx="5"/>
+        <path class="scarf-rib" d="M42 65 V73 M51 65 V73 M60 65 V73 M69 65 V73 M78 65 V73"/>
+        <rect class="scarf-tail" x="70" y="70" width="11.5" height="17" rx="4.2"/>
+        <line x1="71.5" y1="80" x2="80" y2="80" stroke="#fef3c7" stroke-width="1.9" opacity=".85"/>
+        <line x1="71.5" y1="83.5" x2="80" y2="83.5" stroke="#fef3c7" stroke-width="1.5" opacity=".7"/>
       </g>
-      <!-- eyes -->
-      <g class="gaze"><g class="eyes">
-        <g class="eyeL">
-          <rect class="eye" x="5" y="3" width="1" height="2"/>
-          <rect class="shine" x="5.15" y="3.2" width=".35" height=".35"/>
-          <g class="star"><rect x="4.4" y="3.6" width="2.2" height=".8"/><rect x="5.1" y="2.9" width=".8" height="2.2"/></g>
+      <!-- Face, expressions and hats (shifted cleanly for Claude vs Antigravity head height) -->
+      <g class="head-fx">
+        <g class="gaze"><g class="eyes">
+          <g class="eyeL">
+            <circle class="eye-glow" cx="48" cy="45.5" r="10"/>
+            <rect class="eye" x="44.2" y="40.4" width="7.6" height="10.2" rx="3.8"/>
+            <ellipse class="shine" cx="46.8" cy="43.5" rx="1.35" ry="1.8"/>
+            <g class="star"><path d="M48 39 L49.8 43.7 L54.5 45.5 L49.8 47.3 L48 52 L46.2 47.3 L41.5 45.5 L46.2 43.7 Z"/></g>
+            <g class="xeye"><line x1="44" y1="41.5" x2="52" y2="49.5"/><line x1="52" y1="41.5" x2="44" y2="49.5"/></g>
+          </g>
+          <g class="eyeR">
+            <circle class="eye-glow" cx="72" cy="45.5" r="10"/>
+            <rect class="eye" x="68.2" y="40.4" width="7.6" height="10.2" rx="3.8"/>
+            <ellipse class="shine" cx="70.8" cy="43.5" rx="1.35" ry="1.8"/>
+            <g class="star"><path d="M72 39 L73.8 43.7 L78.5 45.5 L73.8 47.3 L72 52 L70.2 47.3 L65.5 45.5 L70.2 43.7 Z"/></g>
+            <g class="xeye"><line x1="68" y1="41.5" x2="76" y2="49.5"/><line x1="76" y1="41.5" x2="68" y2="49.5"/></g>
+          </g>
         </g>
-        <g class="eyeR">
-          <rect class="eye" x="10" y="3" width="1" height="2"/>
-          <rect class="shine" x="10.15" y="3.2" width=".35" height=".35"/>
-          <g class="star"><rect x="9.4" y="3.6" width="2.2" height=".8"/><rect x="10.1" y="2.9" width=".8" height="2.2"/></g>
+        <!-- Morning clear-sky sunglasses: inside .gaze so they move with left/right gaze -->
+        <g class="acc sun">
+          <rect class="sunL" x="33.5" y="38" width="22.5" height="14.5" rx="6.2" fill="#070a12"/>
+          <rect class="sunR" x="64" y="38" width="22.5" height="14.5" rx="6.2" fill="#070a12"/>
+          <rect class="sunB" x="56" y="42.5" width="8" height="2" fill="#070a12"/>
+          <rect class="sunGL" x="38" y="40.5" width="8" height="1.8" rx=".9" fill="#fff" opacity=".62"/>
+          <rect class="sunGR" x="68.5" y="40.5" width="8" height="1.8" rx=".9" fill="#fff" opacity=".62"/>
+        </g></g>
+        <g class="happy-eyes">
+          <path d="M43 47.5 Q48 40.7 53 47.5"/>
+          <path d="M67 47.5 Q72 40.7 77 47.5"/>
+        </g>
+        <g class="sleep-eyes">
+          <path d="M43 46.5 Q48 49.5 53 46.5"/>
+          <path d="M67 46.5 Q72 49.5 77 46.5"/>
+        </g>
+        <!-- Minimal calm thinking dots while working -->
+        <g class="focus-dots">
+          <circle class="td1" cx="55.5" cy="53.5" r="1.45"/>
+          <circle class="td2" cx="60" cy="53.5" r="1.45"/>
+          <circle class="td3" cx="64.5" cy="53.5" r="1.45"/>
+        </g>
+        <g class="brows">
+          <rect class="brL" x="43" y="35.5" width="9" height="2" rx="1"/>
+          <rect class="brR" x="68" y="35.5" width="9" height="2" rx="1"/>
+        </g>
+        <g class="smile"><path d="M56 52 Q60 55.8 64 52"/></g>
+        <g class="mouth"><path d="M56 54.5 Q60 51.3 64 54.5"/></g>
+        <g class="puffs">
+          <circle cx="43" cy="53.5" r="2.6"/>
+          <circle cx="40" cy="52.5" r="2"/>
+        </g>
+        <!-- Hats: hard hat for Bash, nightcap at night, party hat on the birthday -->
+        <g class="hat hardhat">
+          <path d="M35 25 C35 6, 85 6, 85 25 Z" fill="#f5be41" stroke="#b97b14" stroke-width="1.2"/>
+          <path d="M55 10 L65 10 L66 24 L54 24 Z" fill="#ffe18c" opacity=".88"/>
+          <rect x="29" y="23" width="62" height="5.8" rx="2.9" fill="#d99722"/>
+        </g>
+        <g class="hat nightcap">
+          <path d="M33 25 C36 6, 74 4, 95 18 C98 21, 94 27, 88 25 Z" fill="#4f5eb8" stroke="#313c85" stroke-width="1.1"/>
+          <path d="M44 16 Q64 9 82 17" fill="none" stroke="#8595f2" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+          <rect x="30" y="21.5" width="60" height="7" rx="3.5" fill="#ece6da"/>
+          <circle cx="96" cy="24" r="5.5" fill="#f5f0e6"/>
+        </g>
+        <g class="hat party">
+          <polygon points="60,-1 42,23 78,23" fill="#6366f1" stroke="#4338ca" stroke-width="1"/>
+          <path d="M47 16.5 L73 16.5" stroke="#f43f5e" stroke-width="3.6"/>
+          <path d="M52 9 L68 9" stroke="#34d399" stroke-width="3.2"/>
+          <circle cx="60" cy="-1" r="4.5" fill="#fbbf24"/>
+        </g>
+        <path class="sweat" d="M87 35.5 C87 35.5, 91 41.5, 91 43.5 A4 4 0 0 1 83 43.5 C83 41.5, 87 35.5, 87 35.5 Z"/>
+      </g>
+      <!-- Right-hand tool props: coexist cleanly with the left-hand rain umbrella -->
+      <g class="prop p-read" transform="translate(100, 56)">
+        <circle cx="0" cy="0" r="9.5" fill="rgba(186,230,253,.26)" stroke="#cbd5e1" stroke-width="2.5"/>
+        <path d="M-4 -4 A5.5 5.5 0 0 1 2.5 -5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".78"/>
+        <line x1="6.8" y1="6.8" x2="14" y2="14" stroke="#8a6440" stroke-width="3.4" stroke-linecap="round"/>
+      </g>
+      <g class="prop p-edit" transform="translate(102, 54) rotate(14)">
+        <g class="edit-claude">
+          <rect x="-3.5" y="0" width="7" height="22" rx="1.8" fill="#f7c548" stroke="#7c3a0f" stroke-width=".85"/>
+          <rect x="-3.5" y="-4.5" width="7" height="5" rx="1.5" fill="#f48fb1"/>
+          <polygon points="-3.5,22 3.5,22 0,29" fill="#fde68a"/>
+          <polygon points="-1.2,26.6 1.2,26.6 0,29.2" fill="#1e293b"/>
+        </g>
+        <g class="edit-agy">
+          <rect x="-3" y="-2" width="6" height="24" rx="3" fill="#e2e8f0" stroke="#64748b" stroke-width=".9"/>
+          <rect class="stylus-glow" x="-3" y="4" width="6" height="5"/>
+          <polygon class="stylus-glow" points="-2.5,22 2.5,22 0,28.5"/>
         </g>
       </g>
-      <!-- sunglasses in clear daylight: inside .gaze so they stay on the eyes when facing left/right -->
-      <g class="acc sun">
-        <rect class="sunL" x="3.9" y="2.65" width="3.2" height="2.7" fill="#111"/>
-        <rect class="sunR" x="8.9" y="2.65" width="3.2" height="2.7" fill="#111"/>
-        <rect class="sunB" x="7.1" y="3.3" width="1.8" height=".45" fill="#111"/>
-        <rect class="sunGL" x="4.3" y="3" width=".9" height=".32" fill="#fff" opacity=".5"/>
-        <rect class="sunGR" x="9.3" y="3" width=".9" height=".32" fill="#fff" opacity=".5"/>
-      </g></g>
-      <g class="brows" fill="#000">
-        <rect class="brL" x="4.4" y="2" width="2.2" height=".4"/>
-        <rect class="brR" x="9.4" y="2" width="2.2" height=".4"/>
+      <g class="prop p-web" transform="translate(101, 58)">
+        <circle cx="0" cy="0" r="10.5" fill="#2563eb" stroke="#93c5fd" stroke-width="1.2"/>
+        <path d="M-6 -4 Q-2 -7 2 -3 Q0 1 -5 2 Z" fill="#4ade80"/>
+        <path d="M2 1 Q7 0 8 5 Q4 8 1 5 Z" fill="#4ade80"/>
+        <ellipse cx="0" cy="0" rx="10.5" ry="4" fill="none" stroke="#bfdbfe" stroke-width=".9" opacity=".55"/>
+        <ellipse cx="0" cy="0" rx="4.5" ry="10.5" fill="none" stroke="#bfdbfe" stroke-width=".9" opacity=".55"/>
       </g>
-      <g class="smile" fill="#000">
-        <rect x="6.9" y="5.4" width=".4" height=".4"/><rect x="7.3" y="5.8" width="1.4" height=".4"/><rect x="8.7" y="5.4" width=".4" height=".4"/>
-      </g>
-      <g class="mouth" fill="#000">
-        <rect x="6.9" y="6" width=".4" height=".4"/><rect x="7.3" y="5.6" width="1.4" height=".4"/><rect x="8.7" y="6" width=".4" height=".4"/>
-      </g>
-      <g class="tongue"><rect x="7.2" y="5.4" width="1.8" height=".4" fill="#000"/><rect x="8.1" y="5.8" width=".9" height=".6" fill="#e98a8a"/></g>
-      <g class="puffs"><rect x="5.6" y="5.8" width=".7" height=".5"/><rect x="5.6" y="5.6" width=".5" height=".5"/></g>
-      <!-- hats: hard hat for Bash, nightcap at night, party hat on the birthday -->
-      <g class="hat hardhat">
-        <rect x="4" y="-1.4" width="8" height="2.2" fill="#f2c14e"/>
-        <rect x="7.5" y="-1.9" width="1" height=".6" fill="#f2c14e"/>
-        <rect x="2.6" y=".4" width="10.8" height=".8" fill="#c9962a"/>
-      </g>
-      <g class="hat nightcap">
-        <rect x="3.4" y="-1" width="8.6" height="1.3" fill="#5b6cc2"/>
-        <rect x="6" y="-1.9" width="5.8" height="1" fill="#5b6cc2"/>
-        <rect x="10" y="-2.6" width="3" height=".8" fill="#5b6cc2"/>
-        <rect x="12.6" y="-2.6" width="1" height="1.5" fill="#5b6cc2"/>
-        <rect x="12.5" y="-1.3" width="1.2" height="1.2" fill="#e8e4dc"/>
-        <rect x="2.4" y=".2" width="11.2" height=".9" fill="#e8e4dc"/>
-      </g>
-      <g class="hat party">
-        <rect x="5.5" y="-.2" width="5" height="1.2" fill="#6fbf73"/>
-        <rect x="6.3" y="-1.2" width="3.4" height="1" fill="#e0604f"/>
-        <rect x="7.1" y="-2.1" width="1.8" height=".9" fill="#7fb6e8"/>
-        <rect x="7.6" y="-2.8" width=".8" height=".7" fill="#f2c14e"/>
-      </g>
-      <!-- what he holds -->
-      <g class="prop p-read">
-        <rect x="15" y="2.4" width=".7" height="2.2" fill="#8a6440"/>
-        <rect x="13.9" y="-.4" width="2.9" height="2.9" fill="rgba(170,210,255,.3)" stroke="#cfd8e3" stroke-width=".45"/>
-      </g>
-      <g class="prop p-edit">
-        <rect x="15.6" y=".1" width=".9" height=".5" fill="#e98a8a"/>
-        <rect x="15.6" y=".6" width=".9" height="3.6" fill="#f2c14e"/>
-        <rect x="15.6" y="4.2" width=".9" height=".6" fill="#e8d2a8"/>
-        <rect x="15.85" y="4.8" width=".4" height=".4" fill="#333"/>
-      </g>
-      <g class="prop p-web">
-        <circle cx="15.8" cy="2.2" r="1.5" fill="#4a90d9"/>
-        <rect x="14.9" y="1.4" width="1" height=".8" fill="#6fbf73"/>
-        <rect x="15.9" y="2.5" width=".9" height=".7" fill="#6fbf73"/>
-      </g>
-      <g class="prop p-umbrella">
-        <rect x="14.6" y="-.6" width=".5" height="5.2" fill="#cfcac2"/>
-        <rect x="9.6" y="-1.6" width="10" height="1" fill="#7f6fd0"/>
-        <rect x="11" y="-2.4" width="7.2" height=".8" fill="#7f6fd0"/>
-        <rect x="14.6" y="-3" width=".5" height=".6" fill="#cfcac2"/>
-      </g>
-      <rect class="sweat" x="13" y="1.5" width=".7" height="1"/>
     </g>
     <g class="zzz">
-      <text x="13" y="0">z</text>
-      <text x="14.5" y="-1">z</text>
+      <text x="86" y="24">z</text>
+      <text x="95" y="15">Z</text>
     </g>
   </svg>
   <div class="caption"></div>

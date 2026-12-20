@@ -54,13 +54,12 @@
     if (page !== "home" && Date.now() - lastTouch > 90000) showPage("home");
   }, 5000);
 
-  function babyIcon(color) {
+  function babyIcon(color, agy) {
     const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const html = miniSvg();
+    const html = miniSvg(!!agy, color);
     s.setAttribute("viewBox", html.match(/viewBox="([^"]+)"/)[1]);
     s.innerHTML = html.replace(/^<svg[^>]*>|<\/svg>$/g, "");
     s.style.setProperty("--c", color);
-    applyStyle(s);
     return s;
   }
 

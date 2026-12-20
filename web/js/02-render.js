@@ -13,22 +13,31 @@
       if (mood === "needs" && page !== "home") showPage("home");
     }
 
-    // a 5-hour window reset (Claude or Antigravity): a small party
+    // a 5-hour window reset celebrates only the provider whose window reset
     const five = usage.five_hour;
     const agyFive = data && data.antigravity && data.antigravity.five_hour;
     const claudeReset = five && lastFive != null && lastFive >= 15 && five.pct < lastFive - 10;
     const agyReset = agyFive && lastAgyFive != null && lastAgyFive >= 15 && agyFive.pct < lastAgyFive - 10;
-    if (claudeReset || agyReset) cheer();
+    if (claudeReset) cheer("claude");
+    if (agyReset) cheer("agy");
     if (five) lastFive = five.pct;
     if (agyFive) lastAgyFive = agyFive.pct;
 
-    ["pixel", "soft", "outline"].forEach((style) => document.body.classList.toggle(style, settings.style === style));
+    const wxStrip = settings.weather === "on" && page === "home" ? weatherNow() : null;
+    if (strip) {
+      strip.classList.toggle("wx-snow", !!(wxStrip && wxStrip.kind === "snow"));
+      strip.classList.toggle("wx-storm", !!(wxStrip && wxStrip.kind === "storm"));
+    }
 
     updateBabies(lost ? [] : (data && data.chats) || null);
 
     Terrarium.update(data, page === "home");
   }
 
+  function isMorning(d) {
+    const h = (d || new Date()).getHours();
+    return h >= 7 && h < 12;
+  }
   function isRainy(wx) {
     return !!(wx && (wx.kind === "rain" || wx.kind === "storm" || wx.kind === "drizzle"));
   }
@@ -39,8 +48,8 @@
   // What a baby looks like right now, from its chat.
   function looksFor(b, chat) {
     const mood = b.mood;
-    // an Antigravity pet worries about Antigravity's limits, a Claude pet about Claude's
-    const agy = chat && isAgy(chat.c);
+    // an Antigravity pet worries only about Antigravity's limits, a Claude pet only about Claude's
+    const agy = !!(chat && isAgy(chat.c));
     const usage = (data && (agy ? data.antigravity : data.usage)) || {};
     const five = usage.five_hour, week = usage.seven_day;
     const cls = [mood];
@@ -64,11 +73,12 @@
     else if (tool === "bash") hat = "hardhat";
     else if (acc && isNight()) hat = "nightcap";
     if (hat) cls.push("h-" + hat);
-    let prop = null;
-    if (isRainy(wx)) prop = "umbrella";
-    else if (tool === "read" || tool === "edit" || tool === "web") prop = tool;
-    if (prop) cls.push("p-" + prop);
-    if (acc && wx && wx.day === 1 && wx.kind === "clear") cls.push("a-sun");
+    // Umbrella is held in the free left hand while working tools stay in the right hand
+    if (isRainy(wx)) cls.push("p-umbrella");
+    if (wx && wx.kind === "storm") cls.push("storm-wind");
+    if (tool === "read" || tool === "edit" || tool === "web") cls.push("p-" + tool);
+    // Clear-sky sunglasses in the morning only (07:00–12:00)
+    if (acc && wx && wx.day === 1 && wx.kind === "clear" && isMorning(d)) cls.push("a-sun");
     const winter = d.getMonth() === 11 || d.getMonth() <= 1;
     if (acc && (winter || (wx && wx.temp < 8))) cls.push("a-scarf");
     return cls.join(" ");

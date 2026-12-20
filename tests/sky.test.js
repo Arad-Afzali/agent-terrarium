@@ -30,3 +30,13 @@ test("makeStars and starY place every star strictly above the ground line", () =
   assert.ok(worstY + 1.4 <= skyH - 1 + 1e-6);
   assert.deepEqual(sky.makeStars(990, 0), []);
 });
+
+test("reset party matches only the provider whose window reset", () => {
+  assert.equal(sky.matchesProvider("claude", 0), true);
+  assert.equal(sky.matchesProvider("claude", 2), true);
+  assert.equal(sky.matchesProvider("claude", 100), false);
+  assert.equal(sky.matchesProvider("agy", 100), true);
+  assert.equal(sky.matchesProvider("agy", 101), true);
+  assert.equal(sky.matchesProvider("agy", 0), false);
+  assert.notDeepEqual(sky.resetPalette("claude"), sky.resetPalette("agy"));
+});

@@ -51,7 +51,7 @@
         b.mood = mood;
         b.poke();
       }
-      const cls = "pet " + kindClass() + " " + looksFor(b, chat);
+      const cls = "pet " + kindClass(isAgy(c)) + " " + looksFor(b, chat);
       if (b.pet.className !== cls) b.pet.className = cls;
       b.el.querySelector(".bubble").textContent = mood === "done" ? "✓" : mood === "failed" ? "?" : "!";
       b.el.querySelector(".caption").textContent = tagFor(b, chat);

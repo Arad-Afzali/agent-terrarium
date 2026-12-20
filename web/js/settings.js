@@ -257,10 +257,9 @@
       });
 
       const character = panel("Character");
-      const charChoices = row(character, "Your character");
+      const charChoices = row(character, "Your character", "Claude chats appear as Pip-C (grounded) and Antigravity chats as Lumi-A (levitating).");
       const charGroup = choiceGroup(charChoices, "Character", [
-        { label: "Pip", value: "pip" }, { label: "Pocket bot", value: "pocket" },
-        { label: "Trundle", value: "trundle" }, { label: "Loaf", value: "loaf" },
+        { label: "Pip-C & Lumi-A", value: "pip" },
         { label: "Custom", value: "custom" },
       ], (value) => {
         if (value === "custom" && !localStorage.getItem("terrarium-character")) return;
@@ -269,10 +268,6 @@
       const customRow = row(character, "Load your own character", "Choose a JSON file with a non-empty art drawing (maximum 32 KB). It stays on this device.");
       field(customRow, "Character JSON file", "character-file", "file", "", { accept: "application/json,.json" });
       status(character, "character-status");
-      const styleRow = row(character, "Style");
-      const styleGroup = choiceGroup(styleRow, "Style", [
-        { label: "Pixel", value: "pixel" }, { label: "Soft", value: "soft" }, { label: "Outline", value: "outline" },
-      ], (value) => saveDevice("style", value));
 
       const pets = panel("Pets");
       const toggles = [
@@ -573,8 +568,7 @@
         birthday.value = conf.birthday || "";
         setStatus("birthday-status", conf.birthday ? "Birthday saved on the Mac." : "No birthday set.");
         setChoice(knockChoice, settings.knock);
-        setChoice(charGroup, settings.pet);
-        setChoice(styleGroup, settings.style);
+        setChoice(charGroup, kindKey());
         Object.keys(petGroups).forEach((key) => setChoice(petGroups[key], settings[key]));
         setChoice(soundGroup, settings.sound);
         Object.keys(gaugeChecks).forEach((key) => { gaugeChecks[key].checked = settings.gauges.split(" ").includes(key); });
@@ -590,7 +584,7 @@
         const cd = CountdownMath.readSaved();
         countdownName.value = cd && cd.title || "";
         countdownDate.value = cd && cd.date || "";
-        charGroup.children[4].hidden = !localStorage.getItem("terrarium-character");
+        charGroup.children[1].hidden = !localStorage.getItem("terrarium-character");
         drawWidgets();
       }
       function update(data) {

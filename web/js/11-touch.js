@@ -1,6 +1,5 @@
-  // ---------- touches: tap, double-tap, long-press, drag, swipe ----------
+  // ---------- touches: tap, long-press, drag, swipe ----------
   let touch = null;
-  let pendingTap = null;
   function babyAt(target) {
     const w = target.closest && target.closest(".walker");
     return w && w.baby;
@@ -84,19 +83,8 @@
     if (knocking) { breakAcked = true; return; }      // a tap says "I'm taking a break"
     if (!b) return;
     if (b.el.classList.contains("knocking")) return;
-    if (pendingTap && pendingTap.b === b && Date.now() - pendingTap.t < 320) {
-      clearTimeout(pendingTap.timer);
-      pendingTap = null;
-      b.tapped = "close";            // double-tap: the close-up
-      b.poke();
-      return;
-    }
-    if (pendingTap) clearTimeout(pendingTap.timer);
-    pendingTap = { b, t: Date.now(), timer: setTimeout(() => {
-      pendingTap = null;
-      b.tapped = "react";
-      b.poke();
-    }, 320) };
+    b.tapped = "react";
+    b.poke();
   }
 
   function startPet(b) {

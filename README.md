@@ -108,7 +108,7 @@ never shows an empty Battery tile.
 | Clock | small | time, weekday, date |
 | Weather | small, medium | now, high and low, rain coming; medium adds the next hours. Needs a [place](#weather) |
 | Calendar | medium, large | today's events, tomorrow's first, and what is coming up. Needs your calendar's secret iCal address |
-| Mac | medium, small | CPU, GPU, memory, heat and swap; small shows CPU and memory. [How memory is counted](#memory) |
+| Mac | large, medium, small | CPU, GPU, memory, heat and swap; large uses a concentric dial, small shows CPU and memory. [How memory is counted](#memory) |
 | Break | small | how long until the next knock, and when |
 | Battery | small | the Mac's battery: percent, charging, time to full or empty |
 | Pull requests | medium, large | your open pull requests and their checks, read with the GitHub CLI (`gh`). Off until `set-github on` |

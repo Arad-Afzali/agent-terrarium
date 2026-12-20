@@ -7,7 +7,8 @@
     const GROUP = { needs: "needs you", working: "working", done: "done", failed: "done", idle: "idle", sleep: "idle" };
     const GROUP_ORDER = ["needs you", "working", "done", "idle"];
     const TOOLS = { bash: "Running commands", read: "Reading", edit: "Writing", web: "On the web" };
-    const MAX_LINES = { l: 5, m: 3 };   // rows, counting the "+N more" line
+    const SHORT_TOOLS = { bash: "Commands", read: "Reading", edit: "Writing", web: "Web" };
+    const MAX_LINES = { l: 5, m: 4 };   // rows (l) or 2x2 chips (m), counting the "+N more" slot
     const rank = (c) => (c.mood in RANK ? RANK[c.mood] : 3);
 
     // needs you, then working, done, idle; the same kind keep their colour order
@@ -19,6 +20,13 @@
     function span(seconds) {
       const m = Math.max(0, Math.floor(seconds / 60));
       return m < 60 ? m + " min" : Math.floor(m / 60) + "h " + (m % 60) + "m";
+    }
+    // 14 -> "14m", 75 -> "1h 15m"; compact units for medium chips
+    function shortSpan(seconds) {
+      const m = Math.max(0, Math.floor(seconds / 60));
+      if (m < 60) return m + "m";
+      const h = Math.floor(m / 60), r = m % 60;
+      return r ? h + "h " + r + "m" : h + "h";
     }
 
     // The words under a title and how to colour them. now in seconds.
@@ -35,6 +43,47 @@
         text += " · " + chat.agents + (chat.agents > 1 ? " helpers" : " helper");
       }
       return { text, tone };
+    }
+
+    // Compact chip subtitle for medium 2x2 cells: "Writing · 7m +2".
+    function describeShort(chat, now) {
+      const mins = (t) => (t ? " · " + shortSpan(now - t) : "");
+      let text, tone = "";
+      if (chat.mood === "needs") text = "Needs you" + mins(chat.since);
+      else if (chat.mood === "working") {
+        text = (SHORT_TOOLS[chat.tool] || "Working") + mins(chat.since);
+        tone = "active";
+      } else if (chat.mood === "done" || chat.mood === "failed") {
+        text = chat.mood === "failed" ? "Failed" : "Done";
+        tone = chat.mood === "failed" ? "bad" : "good";
+      } else text = "Idle" + mins(chat.last);
+      if (chat.agents && (chat.mood === "working" || chat.mood === "needs")) {
+        text += " +" + chat.agents;
+      }
+      return { text, tone };
+    }
+
+    // Coloured summary parts for the medium tile's header.
+    function summary(counts, chats) {
+      const n = { needs: 0, working: 0, done: 0, idle: 0 };
+      if (counts && Object.keys(counts).length) {
+        Object.keys(counts).forEach((m) => {
+          const k = m === "failed" ? "done" : m === "sleep" ? "idle" : (m in n ? m : "idle");
+          n[k] += counts[m];
+        });
+      } else {
+        (chats || []).forEach((c) => {
+          const m = c.mood;
+          const k = m === "failed" ? "done" : m === "sleep" ? "idle" : (m in n ? m : "idle");
+          n[k]++;
+        });
+      }
+      const parts = [];
+      if (n.needs) parts.push({ text: n.needs + " needs", tone: "needs" });
+      if (n.working) parts.push({ text: n.working + " active", tone: "active" });
+      if (n.done) parts.push({ text: n.done + " done", tone: "good" });
+      if (n.idle) parts.push({ text: n.idle + " idle", tone: "muted" });
+      return parts;
     }
 
     // "1 working · 1 done · 2 idle" for what the rows do not show. counts is
@@ -74,7 +123,7 @@
       return { open, mode: "list", rows, more, recent: big ? rec.slice(0, Math.max(0, 4 - lines)) : [] };
     }
 
-    const api = { order, span, describe, moreLine, recentLine, layout };
+    const api = { order, span, shortSpan, describe, describeShort, summary, moreLine, recentLine, layout };
     if (typeof module !== "undefined") module.exports = api;
     return api;
   })();
@@ -135,15 +184,15 @@
         if (babyAt(e.target) === d.b && d.b.chat) glow(d.b.chat.c);
       }, true);
 
-      function row(parent, chat, now) {
-        const info = describe(chat, now);
+      function row(parent, chat, now, compact) {
+        const info = compact ? AgentsMath.describeShort(chat, now) : describe(chat, now);
         const r = node("ag-row " + (chat.mood === "needs" ? "needs" : ""), parent);
         if (chat.mood === "needs" && window.TerrariumScreen && window.TerrariumScreen.oledCare && CareMath.calmFill(chat, Date.now())) r.classList.add("care-calm");
         r.dataset.c = chat.c;
         avatar(r, chat.c);
         const box = node("ag-txt", r);
         node("ag-name", box, "b").textContent = nameOf(chat);
-        node("ag-what " + info.tone, box, "span").textContent = info.text;
+        node("ag-what" + (info.tone ? " " + info.tone : ""), box, "span").textContent = info.text;
         r.addEventListener("click", () => wave(chat.c));
         return r;
       }
@@ -193,8 +242,12 @@
         const note = !data0 ? "waiting for the Mac"
           : lost ? "the Mac is asleep or offline · as of " + hhmm(now * 1000) : "";
 
+        const compact = size === "m";
+        const sumParts = compact ? AgentsMath.summary(agents.counts || null, data0 ? data0.chats : []) : null;
+
         // draw again only when something shows differently
-        const sig = JSON.stringify([size, lost, note, lay, lay.rows.map((c) => describe(c, now).text), babies.length]);
+        const sig = JSON.stringify([size, lost, note, lay, sumParts,
+          lay.rows.map((c) => (compact ? AgentsMath.describeShort(c, now) : describe(c, now)).text), babies.length]);
         if (sig === ag.sig && el.firstChild) return;
         ag.sig = sig;
 
@@ -203,20 +256,48 @@
         el.classList.toggle("ag-old", lost || !data0);
         const head = node("ag-head", el);
         node("lab", head).textContent = "Agents";
-        node("ag-count", head, "span").textContent = lay.open ? lay.open + " open" : "none open";
+        const countEl = node("ag-count", head, "span");
+        if (compact) {
+          if (!sumParts.length) {
+            countEl.textContent = "all quiet";
+          } else {
+            sumParts.forEach((p, i) => {
+              if (i) countEl.appendChild(document.createTextNode(" · "));
+              const sp = node("ag-sum-" + p.tone, countEl, "span");
+              sp.textContent = p.text;
+            });
+          }
+        } else {
+          countEl.textContent = lay.open ? lay.open + " open" : "none open";
+        }
         const body = node("ag-body", el);
 
         if (lay.mode === "empty") {
-          node("ag-quiet", body).textContent = "All quiet. The pets are napping.";
+          if (compact) {
+            const q = node("ag-quiet-box", body);
+            node("ag-quiet-title", q).textContent = "All quiet. The pets are napping.";
+            if (lay.recent.length) {
+              node("ag-quiet-last", q).textContent = "Last: " + nameOf(lay.recent[0]);
+            }
+          } else {
+            node("ag-quiet", body).textContent = "All quiet. The pets are napping.";
+            recentRows(body, lay.recent);
+          }
         } else if (lay.mode === "one") {
           card(body, lay.rows[0], now);
+          recentRows(body, lay.recent);
         } else {
-          lay.rows.forEach((c) => row(body, c, now));
+          if (compact) {
+            body.classList.add("ag-grid");
+            body.dataset.cells = String(lay.rows.length + (lay.more ? 1 : 0));
+          }
+          lay.rows.forEach((c) => row(body, c, now, compact));
           if (lay.more) {
             const m = node("ag-row more", body);
             const dots = node("ag-dots", m);
-            const hid = lay.more.hidden.slice(0, 3);
-            for (let i = 0; i < 3; i++) {
+            const dotCount = compact ? Math.min(3, Math.max(2, lay.more.hidden.length || 2)) : 3;
+            const hid = lay.more.hidden.slice(0, dotCount);
+            for (let i = 0; i < dotCount; i++) {
               const d = node("", dots, "i");
               d.style.background = hid[i] ? colorOf(hid[i].c) : "var(--w-grey)";
             }
@@ -224,8 +305,8 @@
             node("ag-name", box, "b").textContent = "+" + lay.more.n + " more";
             node("ag-what", box, "span").textContent = lay.more.text;
           }
+          recentRows(body, lay.recent);
         }
-        recentRows(body, lay.recent);
         if (note) node("ag-note", el).textContent = note;
       }
 

@@ -51,16 +51,38 @@ test("more counts chats beyond the six sent", () => {
   assert.strictEqual(l.more.text, "7 working");
 });
 
-test("medium: three fit, more show two rows and the more line", () => {
-  const three = [chat(0, "needs"), chat(1, "working"), chat(2, "idle")];
-  const m3 = A.layout(three, counts(three), [], "m");
-  assert.strictEqual(m3.rows.length, 3);
-  assert.strictEqual(m3.more, null);
-  const four = three.concat(chat(3, "done"));
+test("medium: four fit in 2x2 grid, more show three chips and the more chip", () => {
+  const four = [chat(0, "needs"), chat(1, "working"), chat(2, "done"), chat(3, "idle")];
   const m4 = A.layout(four, counts(four), [], "m");
-  assert.strictEqual(m4.rows.length, 2);
-  assert.strictEqual(m4.more.n, 2);
-  assert.strictEqual(m4.more.text, "1 done · 1 idle");
+  assert.strictEqual(m4.rows.length, 4);
+  assert.strictEqual(m4.more, null);
+  const five = four.concat(chat(4, "idle"));
+  const m5 = A.layout(five, counts(five), [], "m");
+  assert.strictEqual(m5.rows.length, 3);
+  assert.strictEqual(m5.more.n, 2);
+  assert.strictEqual(m5.more.text, "2 idle");
+});
+
+test("describeShort and summary format medium chips and header counts", () => {
+  const now = 10000;
+  assert.deepStrictEqual(A.describeShort(chat(0, "needs", { since: now - 840 }), now), { text: "Needs you · 14m", tone: "" });
+  assert.deepStrictEqual(A.describeShort(chat(1, "working", { tool: "edit", since: now - 420, agents: 2 }), now), { text: "Writing · 7m +2", tone: "active" });
+  assert.deepStrictEqual(A.describeShort(chat(2, "working", { tool: "bash", since: now - 3600 }), now), { text: "Commands · 1h", tone: "active" });
+  assert.deepStrictEqual(A.describeShort(chat(3, "done"), now), { text: "Done", tone: "good" });
+  assert.deepStrictEqual(A.describeShort(chat(4, "failed"), now), { text: "Failed", tone: "bad" });
+  assert.deepStrictEqual(A.describeShort(chat(5, "idle", { last: now - 1200 }), now), { text: "Idle · 20m", tone: "" });
+
+  assert.deepStrictEqual(A.summary({ needs: 1, working: 2, done: 1, idle: 1 }, []), [
+    { text: "1 needs", tone: "needs" },
+    { text: "2 active", tone: "active" },
+    { text: "1 done", tone: "good" },
+    { text: "1 idle", tone: "muted" },
+  ]);
+  assert.deepStrictEqual(A.summary(null, [chat(0, "working"), chat(1, "sleep")]), [
+    { text: "1 active", tone: "active" },
+    { text: "1 idle", tone: "muted" },
+  ]);
+  assert.deepStrictEqual(A.summary({}, []), []);
 });
 
 test("one chat is a card and keeps room for two recent", () => {

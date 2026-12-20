@@ -148,9 +148,9 @@
         const b = babyOf(c);
         return (b && b.el.style.getPropertyValue("--c")) || colorFor(c, c === 0);
       }
-      // the chat's name, with Antigravity's mark in front of its chats
+      // the chat's name (Antigravity is already distinguished by its Lumi-A avatar)
       function nameOf(chat) {
-        return (isAgy(chat.c) ? "✦ " : "") + (chat.title || chat.project || "a chat");
+        return chat.title || chat.project || "a chat";
       }
       function avatar(parent, c) {
         const av = node("ag-av", parent);

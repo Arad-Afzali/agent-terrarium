@@ -86,10 +86,9 @@
 
   // The words on a baby's name tag: the chat's name, else its project, else how it is.
   function tagFor(b, chat) {
-    const mark = chat && isAgy(chat.c) ? "✦ " : "";
-    if (chat && chat.title) return mark + shortName(chat.title);
-    if (chat && chat.project) return mark + chat.project;
-    return mark + (captions[b.mood] || b.mood);
+    if (chat && chat.title) return shortName(chat.title);
+    if (chat && chat.project) return chat.project;
+    return captions[b.mood] || b.mood;
   }
 
   // ---------- the Mac's load and heat (the gauges the Mac widget will draw) ----------

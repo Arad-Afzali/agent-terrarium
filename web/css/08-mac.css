@@ -56,6 +56,11 @@
   .mc-fan b.loud { color: var(--fc); }
   .mc-fan i { font-style: normal; font-size: 11px; line-height: 1.1; color: var(--w-muted); }
   .w-mac[data-state="old"] .mc-fan { opacity: .4; }
+  /* large: the number on top, the fan down in the corner, rpm in its ring's gap */
+  .w-mac[data-size="l"] .mc-fan { bottom: 15px; gap: 3px; }
+  .w-mac[data-size="l"] .mc-fan b { order: -1; }
+  .w-mac[data-size="l"] .mc-fan-pic { width: 40px; height: 40px; }
+  .w-mac[data-size="l"] .mc-fan i { position: absolute; bottom: -5px; left: 0; right: 0; text-align: center; font-size: 10px; }
   .w-mac[data-size="m"] .mc-fan, .w-mac[data-size="s"] .mc-fan { flex-direction: row; gap: 5px; bottom: 9px; }
   .w-mac[data-size="m"] .mc-fan.R .mc-fan-pic, .w-mac[data-size="s"] .mc-fan.R .mc-fan-pic { order: 3; }
   .w-mac[data-size="m"] .mc-fan-pic { width: 22px; height: 22px; }

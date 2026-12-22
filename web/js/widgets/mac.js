@@ -229,7 +229,7 @@
         const s = MacMath.fanStyle(fan);
         num.textContent = s.text;
         num.classList.toggle("loud", s.loud);
-        unit.style.visibility = s.turns ? "" : "hidden";
+        unit.hidden = !s.turns;   // "off" leaves no gap
         el.style.setProperty("--fc", s.turns ? s.color : "var(--w-grey)");
         bar.style.display = s.turns ? "" : "none";
         bar.setAttribute("stroke-dasharray", s.fill.toFixed(1) + " 100");

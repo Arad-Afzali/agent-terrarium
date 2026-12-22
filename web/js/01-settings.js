@@ -10,7 +10,7 @@
 
   // ---------- settings, kept on this phone only ----------
   const settings = { pet: "pip", sound: "on", acc: "on", weather: "on", knock: "on",
-                     tools: "on", helpers: "on", gauges: "cpu gpu mem heat swap" };
+                     tools: "on", helpers: "on", gauges: "cpu gpu mem heat swap", fans: "on" };
   try { Object.assign(settings, JSON.parse(localStorage.getItem("terrarium-settings") || "{}")); } catch (e) {}
   function saveSettings() {
     try { localStorage.setItem("terrarium-settings", JSON.stringify(settings)); } catch (e) {}

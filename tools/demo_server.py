@@ -37,7 +37,8 @@ def demo(now=None):
                         "history": [[now - i * 600, 6 + (i % 10), 3 + (i % 8) / 5] for i in range(60, 0, -1)],
                         "t": now - 30},
         "now": now,
-        "mac": {"cpu": 25, "gpu": 10, "heat": 0, "mem": 55, "squeeze": 0, "swap": 0.0, "swapping": False, "t": now},
+        "mac": {"cpu": 25, "gpu": 10, "heat": 0, "mem": 55, "squeeze": 0, "swap": 0.0, "swapping": False,
+                "fans": [[2300, 6800], [2500, 6800]], "t": now},
         "chats": [
             {"c": 0, "mood": "needs", "project": "my-site", "title": "Add a dark mode", "tool": None,
              "since": now - 840, "agents": 0, "long": False, "last": None},

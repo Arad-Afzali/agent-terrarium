@@ -917,6 +917,7 @@ def view():
         mac = {"cpu": mac["cpu"], "gpu": mac["gpu"], "heat": mac["heat"],
                "mem": mac.get("mem"), "squeeze": mac.get("squeeze"),
                "swap": mac.get("swap"), "swapping": mac.get("swapping"),
+               "fans": mac.get("fans") or [],
                "t": mac["t"]}
     else:
         mac = None

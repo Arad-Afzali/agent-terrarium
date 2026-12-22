@@ -107,7 +107,7 @@ never shows an empty Battery tile.
 | Clock | small | time, weekday, date |
 | Weather | small, medium | now, high and low, rain coming; medium adds the next hours. Needs a [place](#weather) |
 | Calendar | medium, large | today's events, tomorrow's first, and what is coming up. Needs your calendar's secret iCal address |
-| Mac | large, medium, small | CPU, GPU, memory, heat and swap; large uses a concentric dial, small shows CPU and memory. [How memory is counted](#memory) |
+| Mac | large, medium, small | CPU, GPU, memory, heat and swap, with the fans in the bottom corners; large uses a concentric dial, small shows CPU and memory. [How memory is counted](#memory) |
 | Break | small | how long until the next knock, and when |
 | Battery | small | the Mac's battery: percent, charging, time to full or empty |
 | Pull requests | medium, large | your open pull requests and their checks, read with the GitHub CLI (`gh`). Off until `set-github on` |
@@ -140,6 +140,13 @@ and the gauge 60%. The colour follows macOS's memory pressure, like the graph
 in Activity Monitor: green is fine, amber means macOS is working to make room,
 red means it is short.
 
+### Fans
+
+Each fan gets a corner: its speed in turns a minute (rpm), and a ring that
+fills up towards its top speed, amber from two thirds of it and red near it.
+The blades turn faster when the real fan does. The speeds are only read, never
+set, and need no admin rights. A Mac without fans shows none.
+
 ## Settings
 
 Everything can be set from the page; the commands stay for those who like
@@ -157,7 +164,7 @@ some to the Mac (every screen shows the same thing).
 | Character | default Pip-C and Lumi-A pair, or your own character from a file |
 | Pets | hats and accessories, weather in the pets' world, what they hold, helpers, birthday |
 | Sound | on or quiet, and a test |
-| Mac gauges | CPU, GPU, memory, heat, swap |
+| Mac gauges | CPU, GPU, memory, heat, swap, fans |
 | Extras | your own sayings, the world clock's place, the countdown, the focus minutes |
 | Screen | OLED care, night hours |
 | About | where the data comes from, and the Mac's last word |

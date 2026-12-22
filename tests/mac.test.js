@@ -89,3 +89,22 @@ test("arcPath builds clockwise and counter-clockwise arcs cleanly", () => {
   assert.match(cw, /^M[\d.]+ [\d.]+ A92 92 0 0 1 [\d.]+ [\d.]+$/);
   assert.match(ccw, /^M[\d.]+ [\d.]+ A92 92 0 0 0 [\d.]+ [\d.]+$/);
 });
+
+test("fanStyle: number, ring, colour and turning speed", () => {
+  const idle = mac.fanStyle([2300, 6800]);
+  assert.strictEqual(idle.text, "2,300");
+  assert.strictEqual(idle.color, "var(--w-lblue)");
+  assert.strictEqual(idle.loud, false);
+  assert.strictEqual(idle.turns, .25);
+  assert.ok(Math.abs(idle.fill - 33.8) < .1);
+  const busy = mac.fanStyle([4500, 6800]);
+  assert.strictEqual(busy.color, "var(--w-amber)");
+  assert.ok(busy.turns > idle.turns && busy.turns < 2);
+  const full = mac.fanStyle([7000, 6800]);
+  assert.strictEqual(full.color, "var(--w-red)");
+  assert.strictEqual(full.fill, 100);
+  assert.ok(Math.abs(full.turns - 2) < 1e-9);
+  const off = mac.fanStyle([0, 6800]);
+  assert.strictEqual(off.text, "off");
+  assert.strictEqual(off.turns, 0);
+});

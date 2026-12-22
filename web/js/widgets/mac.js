@@ -1,9 +1,9 @@
-  // ---------- the Mac widget: CPU, GPU, memory and heat, and the swap note ----------
+  // ---------- the Mac widget: CPU, GPU, memory, heat, fans and the swap note ----------
   // The pure part (the swap note, the old-data test, large Option A colours and
   // geometry) touches no page, so Node can test it: tests/mac.test.js loads this
   // file. Small and medium use v1's gauges (makeGauge, makeHeat in 02-render.js);
   // large uses Design A1 (CPU left arc, GPU right arc, Memory inner ring, 4-pill
-  // Heat arc along the bottom gap).
+  // Heat arc along the bottom gap). Every size has the fans in the bottom corners.
   const MacMath = (function () {
     const OLD_AFTER = 150000;   // as lostMac(): the Mac sends at least once a minute
     const HEAT_WORDS = ["cool", "warm", "hot", "very hot"];
@@ -66,7 +66,22 @@
       };
     }
 
-    const api = { swapNote, freshness, polar, arcPath, largeStyle };
+    // One fan's look from its [speed now, top speed]: the number, how far its
+    // ring is filled, its colour (amber from about two thirds of the top speed,
+    // red near it) and how fast it turns on screen. That is far slower than the
+    // real one, so it stays calm: a turn in 4 seconds when slow, 2 a second at most.
+    function fanStyle(fan) {
+      const rpm = Math.max(0, fan[0]), share = clamp(rpm / fan[1], 0, 1);
+      return {
+        text: rpm ? rpm.toLocaleString("en-US") : "off",
+        fill: 100 * share,
+        color: share >= .88 ? "var(--w-red)" : share >= .66 ? "var(--w-amber)" : "var(--w-lblue)",
+        loud: share >= .66,
+        turns: rpm ? .25 + 1.75 * Math.pow(Math.max(0, share - .34) / .66, 1.4) : 0,
+      };
+    }
+
+    const api = { swapNote, freshness, polar, arcPath, largeStyle, fanStyle };
     if (typeof module !== "undefined") module.exports = api;
     return api;
   })();
@@ -190,6 +205,46 @@
       };
     }
 
+    const BLADE = "M20 18.2C15.5 15.5 14.2 8.6 17.8 5.4C21.6 2.2 28 5.2 27 10.4C26.3 14 22.6 15.4 21.6 18.8Z";
+    function makeFan(side) {
+      const el = document.createElement("div");
+      el.className = "mc-fan " + side;
+      el.setAttribute("role", "img");
+      const pic = document.createElement("span");
+      pic.className = "mc-fan-pic";
+      const arc = "M7.3 32.7A18 18 0 1 1 32.7 32.7";
+      const ring = addSvg(pic, "svg", { viewBox: "0 0 40 40" });
+      addSvg(ring, "path", { d: arc, class: "rim back" });
+      const bar = addSvg(ring, "path", { d: arc, class: "rim", pathLength: 100, "stroke-dasharray": "0 100" });
+      // the blades are a picture of their own: turning a whole element is
+      // cheap for an old phone, turning a part of a drawing is not
+      const blades = addSvg(pic, "svg", { viewBox: "0 0 40 40", class: "blades" });
+      for (const a of [0, 120, 240]) addSvg(blades, "path", { d: BLADE, transform: "rotate(" + a + " 20 20)" });
+      addSvg(blades, "circle", { cx: 20, cy: 20, r: 3.4 });
+      const num = document.createElement("b"), unit = document.createElement("i");
+      unit.textContent = "rpm";
+      el.append(pic, num, unit);
+      let spin = null, turns = 0;
+      el.show = (fan, still) => {
+        const s = MacMath.fanStyle(fan);
+        num.textContent = s.text;
+        num.classList.toggle("loud", s.loud);
+        unit.style.visibility = s.turns ? "" : "hidden";
+        el.style.setProperty("--fc", s.turns ? s.color : "var(--w-grey)");
+        bar.style.display = s.turns ? "" : "none";
+        bar.setAttribute("stroke-dasharray", s.fill.toFixed(1) + " 100");
+        el.setAttribute("aria-label", "Fan " + s.text + (s.turns ? " rpm" : ""));
+        if (still || !s.turns || reducedMotion()) { if (spin) spin.pause(); return; }
+        if (!spin) {
+          spin = blades.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 1000, iterations: Infinity });
+          spin.playbackRate = s.turns;
+        } else if (s.turns !== turns) spin.updatePlaybackRate(s.turns);   // changes speed without a jump
+        turns = s.turns;
+        if (spin.playState !== "running") spin.play();
+      };
+      return el;
+    }
+
     function macBuild(el) {
       el.classList.add("w-mac");
       const head = document.createElement("div");
@@ -205,7 +260,8 @@
       for (const k in g) { g[k].dataset.g = k; row.appendChild(g[k]); }
       const large = buildLarge();
       el._mcLarge = large;
-      el.append(head, row, large.wrap);
+      el._mcFans = [makeFan("L"), makeFan("R")];
+      el.append(head, row, large.wrap, ...el._mcFans);
     }
 
     function renderLarge(ui, m) {
@@ -276,6 +332,12 @@
         const sw = state === "ok" && gaugeOn("swap") ? MacMath.swapNote(m) : { text: "", swapping: false };
         note.textContent = state === "missing" ? "no data" : state === "old" ? "old data" : (size === "s" ? "" : sw.text);
         note.className = "mc-note" + (sw.swapping ? " swapping" : state !== "ok" ? " old" : "");
+        const fans = settings.fans !== "off" && m && m.fans || [];
+        el.classList.toggle("has-fans", fans.length > 0);
+        el._mcFans.forEach((f, i) => {
+          f.hidden = !fans[i];
+          if (fans[i]) f.show(fans[i], state !== "ok");
+        });
         if (size === "l") {
           renderLarge(el._mcLarge, m);
           return;

@@ -13,6 +13,7 @@
     transition: color 2s, fill 2s, stroke 2s, background-color 2s;
   }
   body.care-dark #widgets .tile .dial .num { fill: #555 !important; }
+  body.care-dark #widgets .tile .mc-fan .rim { fill: none !important; }
   body.care-dark #strip { filter: none; }
   body.care-black { background: #000 !important; filter: none !important; }
   body.care-black #widgets, body.care-black #strip, body.care-black #over,

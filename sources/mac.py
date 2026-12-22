@@ -1,10 +1,12 @@
-"""The Mac's CPU, GPU and heat.
-All three come from macOS without admin rights: CPU time from the kernel's
-counters, GPU use from the graphics driver (ioreg), and the heat level that
-macOS itself uses to slow things down (0 normal, 1 warm, 2 hot, 3+ very hot)."""
+"""The Mac's CPU, GPU, heat and fans.
+All of them come from macOS without admin rights: CPU time from the kernel's
+counters, GPU use from the graphics driver (ioreg), the heat level that macOS
+itself uses to slow things down (0 normal, 1 warm, 2 hot, 3+ very hot), and the
+fan speeds from the Mac's own controller (AppleSMC), which is only read."""
 
 import ctypes
 import re
+import struct
 import subprocess
 import time
 
@@ -75,13 +77,87 @@ def swap_moves():
     return sum(int(x) for x in found) if len(found) == 2 else None
 
 
+def smc_open(libc):
+    """A connection to the controller that runs the fans, or None."""
+    io = ctypes.CDLL("/System/Library/Frameworks/IOKit.framework/IOKit")
+    io.IOServiceMatching.restype = ctypes.c_void_p
+    io.IOServiceGetMatchingService.argtypes = [ctypes.c_uint, ctypes.c_void_p]
+    service = io.IOServiceGetMatchingService(0, io.IOServiceMatching(b"AppleSMC"))
+    if not service:
+        return None
+    conn = ctypes.c_uint()
+    failed = io.IOServiceOpen(service, libc.mach_task_self(), 0, ctypes.byref(conn))
+    io.IOObjectRelease(service)
+    return None if failed else (io, conn)
+
+
+def smc_read(smc, key):
+    """(type, bytes) of one value, such as F0Ac, or None if this Mac lacks it.
+    The driver takes and gives an 80-byte struct: the key at 0, the value's
+    size at 28 and type at 32, the result at 40, the command at 42 and the
+    value at 48. Command 9 asks for size and type, 5 reads; nothing is written."""
+    io, conn = smc
+
+    def call(ask):
+        out = ctypes.create_string_buffer(80)
+        size = ctypes.c_size_t(80)
+        failed = io.IOConnectCallStructMethod(conn, 2, bytes(ask), ctypes.c_size_t(80), out, ctypes.byref(size))
+        return None if failed or out.raw[40] else out.raw
+
+    ask = bytearray(80)
+    ask[0:4] = key.encode()[::-1]
+    ask[42] = 9
+    info = call(ask)
+    if not info:
+        return None
+    ask[28:32] = info[28:32]
+    ask[42] = 5
+    got = call(ask)
+    size = min(32, struct.unpack_from("<I", info, 28)[0])
+    return (info[32:36][::-1], got[48:48 + size]) if got else None
+
+
+def smc_number(value):
+    """The number in what smc_read gave: Apple silicon Macs use floats, Intel
+    ones a 14.2 fixed point."""
+    if not value:
+        return None
+    kind, raw = value
+    if kind == b"flt " and len(raw) == 4:
+        return struct.unpack("<f", raw)[0]
+    if kind == b"fpe2" and len(raw) == 2:
+        return struct.unpack(">H", raw)[0] / 4
+    if kind == b"ui8 " and raw:
+        return raw[0]
+    return None
+
+
+def fans(smc):
+    """[[speed now, top speed], ...] in turns a minute, one per fan (two at
+    most, the widget has two corners); [] on a Mac with none. Rounded to 100,
+    so the page only updates when something really moves."""
+    out = []
+    try:
+        for i in range(min(2, int(smc_number(smc_read(smc, "FNum")) or 0)) if smc else 0):
+            now, top = (smc_number(smc_read(smc, "F%d%s" % (i, k))) for k in ("Ac", "Mx"))
+            if now is not None and top:
+                out.append([round(max(0, now) / 100) * 100, round(top / 100) * 100])
+    except (OSError, AttributeError, struct.error, ValueError):
+        return []
+    return out
+
+
 def start():
     """Called once, before the first read: takes the first CPU and swap counts."""
     libc = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
     host = libc.mach_host_self()
     token = ctypes.c_int()
     libc.notify_register_check(b"com.apple.system.thermalpressurelevel", ctypes.byref(token))
-    _s.update(libc=libc, host=host, token=token, last=cpu_ticks(libc, host), moves=swap_moves())
+    try:
+        smc = smc_open(libc)
+    except (OSError, AttributeError):
+        smc = None   # the other gauges work without the fans
+    _s.update(libc=libc, host=host, token=token, last=cpu_ticks(libc, host), moves=swap_moves(), smc=smc)
 
 
 def read(config):
@@ -103,4 +179,4 @@ def read(config):
     return {"cpu": round(100 * busy / total / 5) * 5 if total else 0,
             "gpu": None if gpu is None else round(gpu / 5) * 5,
             "heat": min(int(heat.value), 3), "mem": mem, "squeeze": squeeze,
-            "swap": swap_used(libc), "swapping": swapping, "t": time.time()}
+            "swap": swap_used(libc), "swapping": swapping, "fans": fans(_s["smc"]), "t": time.time()}

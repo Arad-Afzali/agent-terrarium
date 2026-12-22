@@ -313,6 +313,13 @@
         gaugeChecks[key] = input;
         gaugeRow.appendChild(label);
       });
+      // on its own, not in the gauges list: screens that saved the list before
+      // there were fans would never show them
+      const fansLabel = node("label", "setting-check", "Fans"), fansCheck = node("input");
+      fansCheck.type = "checkbox";
+      fansCheck.addEventListener("change", () => saveDevice("fans", fansCheck.checked ? "on" : "off"));
+      fansLabel.prepend(fansCheck);
+      gaugeRow.appendChild(fansLabel);
 
       const extras = panel("Extras");
       const sayingRow = row(extras, "Your sayings", "One line per saying; these join the built-in daily sayings.");
@@ -572,6 +579,7 @@
         Object.keys(petGroups).forEach((key) => setChoice(petGroups[key], settings[key]));
         setChoice(soundGroup, settings.sound);
         Object.keys(gaugeChecks).forEach((key) => { gaugeChecks[key].checked = settings.gauges.split(" ").includes(key); });
+        fansCheck.checked = settings.fans !== "off";
         const screenApi = window.TerrariumScreen;
         setChoice(oledChoice, screenApi.oledCare);
         nightStart.value = screenApi.nightHours[0];

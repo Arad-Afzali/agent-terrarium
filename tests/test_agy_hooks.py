@@ -88,6 +88,7 @@ class AgyChatTest(unittest.TestCase):
         self.agy(ev("SessionStart", conv="h1", root="c1"), t + 1)
         chat = self.h.view(t + 2)["chats"][0]
         self.assertEqual(chat["agents"], 1)
+        self.assertNotIn("agy_agents", chat)
         self.agy(ev("Stop", conv="h1", root="c1"), t + 3)
         self.assertEqual(self.h.view(t + 4)["chats"][0]["agents"], 0)
 
@@ -114,7 +115,15 @@ class AgyChatTest(unittest.TestCase):
             v = self.h.view(t + 2)
             self.assertEqual(len(v["chats"]), 1)
             self.assertEqual(v["chats"][0]["agents"], 1)
+            self.assertEqual(v["chats"][0]["agy_agents"], 1)
             self.assertNotIn("agent", v["chats"][0])
+
+            # one of Claude's own beside it is not counted as Antigravity's
+            self.h.send("agent_start", "claude-1", t + 2, agent_id="own-1")
+            with mock.patch.object(at, "helper_gone", lambda *a: None):
+                chat = self.h.view(t + 2)["chats"][0]
+            self.assertEqual((chat["agents"], chat["agy_agents"]), (2, 1))
+            self.h.send("agent_stop", "claude-1", t + 2, agent_id="own-1")
 
             # tools, later invocations and agy's own subagents do nothing
             self.agy(ev("PreToolUse", conv="c1", toolCall={"name": "edit_file"}), t + 3)
@@ -132,7 +141,9 @@ class AgyChatTest(unittest.TestCase):
             self.assertEqual(set(state["sessions"]), {"claude-1"})
             self.assertEqual(state["sessions"]["claude-1"]["agents"], {})
             self.assertNotIn("agy-c1", state["sessions"]["claude-1"].get("agy_pids", {}))
-            self.assertEqual(self.h.view(t + 9)["chats"][0]["agents"], 0)
+            chat = self.h.view(t + 9)["chats"][0]
+            self.assertEqual(chat["agents"], 0)
+            self.assertNotIn("agy_agents", chat)
 
     def test_agy_under_claude_starts_on_first_preinvocation(self):
         t = 1_000_000.0
@@ -200,7 +211,7 @@ class ClaudeParentTest(unittest.TestCase):
         with mock.patch.object(at.os, "kill", side_effect=fake_kill), \
                 mock.patch.object(at, "helper_gone", side_effect=AssertionError("should skip helper_gone")), \
                 mock.patch.object(at, "log"):
-            self.assertEqual(at.live_helpers(s, t + 10), [t + 1])
+            self.assertEqual(at.live_helpers(s, t + 10), {"agy-live": t + 1})
 
     def test_ancestor_pids_walks_up_and_stops(self):
         parents = {"40": "30", "30": "20", "20": "1"}

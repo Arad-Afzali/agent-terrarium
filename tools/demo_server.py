@@ -43,7 +43,7 @@ def demo(now=None):
             {"c": 0, "mood": "needs", "project": "my-site", "title": "Add a dark mode", "tool": None,
              "since": now - 840, "agents": 0, "long": False, "last": None},
             {"c": 1, "mood": "working", "project": "api", "title": "Refactor the payment flow", "tool": "edit",
-             "since": now - 420, "agents": 2, "long": False, "last": None},
+             "since": now - 420, "agents": 2, "agy_agents": 1, "long": False, "last": None},
             {"c": 100, "agent": "agy", "mood": "working", "project": "landing", "title": "Make the hero responsive",
              "tool": "read", "since": now - 180, "agents": 1, "long": False, "last": None},
             {"c": 3, "mood": "done", "project": "docs", "title": "Write the release notes", "tool": None,

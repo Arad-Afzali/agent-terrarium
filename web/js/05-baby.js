@@ -36,14 +36,7 @@
       this.el.style.setProperty("--c", c);
       this.minis.style.setProperty("--c", c);
       setArt(this.pet, agy, c);
-      this.minis.querySelectorAll(".mini").forEach((m) => {
-        const prev = m.querySelector(".m");
-        const delay = prev ? prev.style.animationDelay : "";
-        m.innerHTML = miniSvg(agy, c);
-        const cur = m.querySelector(".m");
-        if (cur && delay) cur.style.animationDelay = delay;
-        if (typeof syncMiniClass === "function") syncMiniClass(m);
-      });
+      this.minis.querySelectorAll(".mini").forEach(drawMini);
     }
     poke() { this.v++; if (this.wakeUp) this.wakeUp(); }
     nap(ms) {
@@ -273,7 +266,7 @@
       if (Date.now() - loadedAt < 3000 || this.gone || reducedMotion()) {
         this.set(this.pos.x, this.pos.y, 1, 0);
         this.el.classList.remove("away", "walking", "faceL", "faceR");
-        if (!this.gone && this.wantMinis > 0) this.setMinis(this.wantMinis);
+        if (!this.gone && this.wantMinis > 0) this.setMinis(this.wantMinis, this.wantAgy);
         if (typeof layoutTags === "function") layoutTags();
       } else {
         // a new chat's baby walks in from the nearest side of the strip (off its
@@ -285,7 +278,7 @@
         const ms = Math.abs(to.x - x) / (speed() * 1.3) * 1000;
         this.el.classList.add("away", "walking", to.x < x ? "faceL" : "faceR");
         this.set(to.x, to.y, 1, ms, "linear");
-        if (this.wantMinis > 0) this.setMinis(this.wantMinis);
+        if (this.wantMinis > 0) this.setMinis(this.wantMinis, this.wantAgy);
         await this.waitMove(ms, false);
         if (this.gone) return;
         this.set(to.x, to.y, 1, 0);
@@ -296,19 +289,22 @@
         try { await this.tick(); } catch (e) { await pause(1000); }
       }
     }
-    // his helpers, one for every subagent; each walks around his part of the strip by itself
-    setMinis(n) {
+    // his helpers, one for every subagent; each walks around his part of the strip by itself.
+    // `agy` of the `n` are Antigravity runs that a Claude chat started
+    setMinis(n, agy = 0) {
       const box = this.minis;
       this.wantMinis = n;
+      this.wantAgy = agy;
       if (!this.ready && n > 0) return 0;
-      const live = () => Array.from(box.querySelectorAll(".mini:not(.bye)"));
+      const live = (kind) => Array.from(box.querySelectorAll(".mini:not(.bye)")).filter((m) => kind == null || m.agy === kind);
       let added = false, removed = false, maxLeave = 0;
-      while (live().length < n) {
+      const add = (kind) => {
         const m = document.createElement("div");
         m.className = "mini";
-        m.innerHTML = miniSvg(isAgy(this.c), colorFor(this.c, this.main));
         const i = live().length;
         m.baby = this;
+        m.agy = kind;
+        drawMini(m);
         m.pace = .8 + Math.random() * .5;    // each walks at its own speed
         m.placed = false;
         m.entering = true;
@@ -316,16 +312,18 @@
         syncMiniClass(m);
         box.appendChild(m);
         added = true;
-      }
-      while (live().length > n) {
-        const list = live();
-        const m = list[list.length - 1];
+      };
+      const drop = (m) => {
         m.classList.add("bye", "away");
         m.classList.remove("working");
         m.entering = false;
         maxLeave = Math.max(maxLeave, miniLeaves(m));
         removed = true;
-      }
+      };
+      [[false, n - Math.min(agy, n)], [true, Math.min(agy, n)]].forEach(([kind, want]) => {
+        live(kind).slice(want).reverse().forEach(drop);
+        for (let k = live(kind).length; k < want; k++) add(kind);
+      });
       if (added || removed) {
         rebalancePets();
         settleMinis(this);
@@ -438,6 +436,14 @@
       settleMinis(b);   // his part of the strip may have changed
     });
   }
+  // an Antigravity helper looks like Antigravity's, also beside a Claude pet
+  function miniIsAgy(m) { return !!(m.baby && (m.agy || isAgy(m.baby.c))); }
+  function drawMini(m) {
+    const b = m.baby, prev = m.querySelector(".m"), delay = prev ? prev.style.animationDelay : "";
+    m.innerHTML = miniSvg(miniIsAgy(m), m.agy && !isAgy(b.c) ? AGY_COLORS[0] : colorFor(b.c, b.main));
+    if (delay) m.querySelector(".m").style.animationDelay = delay;
+    syncMiniClass(m);
+  }
   function syncMiniClass(m) {
     const keep = [];
     if (m.classList.contains("walking")) keep.push("walking");
@@ -446,8 +452,7 @@
     if (m.classList.contains("bye")) keep.push("bye");
     else keep.push("working");
     if (typeof isRainyWeather === "function" && isRainyWeather()) keep.push("p-umbrella");
-    const agy = !!(m.baby && isAgy(m.baby.c));
-    const cls = "mini " + kindClass(agy) + (keep.length ? " " + keep.join(" ") : "");
+    const cls = "mini " + kindClass(miniIsAgy(m)) + (keep.length ? " " + keep.join(" ") : "");
     if (m.className !== cls) m.className = cls;
   }
   // where a helper is on the screen right now, even halfway through a walk

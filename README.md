@@ -439,7 +439,8 @@ Its chats then work like Claude Code's:
 - the pet's mood follows Antigravity's own limits, from the Antigravity widget
 - the chat is named after the first line of your first message
 - an `agy` run started from a Claude Code chat (Claude handing work to Gemini)
-  shows as one of that chat's helpers, not as a pet of its own
+  shows as one of that chat's helpers, not as a pet of its own. It still looks
+  like Antigravity's: a blue floating mini beside the Claude pet
 
 Two things are missing, because Antigravity's hooks don't report them:
 

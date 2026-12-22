@@ -402,17 +402,7 @@
   // redraw every baby and helper (e.g. after switching between default 1B and custom)
   function applyKind() {
     document.documentElement.style.setProperty("--accent", kind().color);
-    babies.forEach((b) => {
-      b.setColor();
-      b.minis.querySelectorAll(".mini").forEach((m) => {
-        const delay = m.querySelector(".m").style.animationDelay;
-        const agy = isAgy(b.c);
-        const col = colorFor(b.c, b.main);
-        m.innerHTML = miniSvg(agy, col);
-        m.querySelector(".m").style.animationDelay = delay;
-        if (typeof syncMiniClass === "function") syncMiniClass(m);
-      });
-    });
+    babies.forEach((b) => b.setColor());   // his helpers too
   }
 
   function applyStyle() {}

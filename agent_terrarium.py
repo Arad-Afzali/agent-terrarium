@@ -708,8 +708,8 @@ def agy_helper_gone(pid):
 
 
 def live_helpers(s, now):
-    """Start times of the chat's helpers that are still working."""
-    alive = []
+    """The chat's helpers that are still working: {id: start time}."""
+    alive = {}
     agy_pids = s.get("agy_pids") or {}
     for aid, v in (s.get("agents") or {}).items():
         t, start = v if isinstance(v, list) else (v, 0)  # older entries: no start
@@ -720,7 +720,7 @@ def live_helpers(s, now):
         else:
             why = helper_gone(s, aid, t, start, now)
         if not why:
-            alive.append(t)
+            alive[aid] = t
         elif (aid, t) not in logged_gone:
             logged_gone.add((aid, t))
             log("helper %s gone: %s" % (aid[:8], why))
@@ -842,7 +842,7 @@ def view():
             "project": s.get("project", ""),
             "title": chat_title(s),
             "tool": s.get("tool") if mood == "working" and now - s.get("tool_t", 0) < TOOL_SHOWN else None,
-            "since": (s.get("since") or min(agents or [now])) if mood in ("working", "needs") else None,
+            "since": (s.get("since") or min(agents.values(), default=now)) if mood in ("working", "needs") else None,
             "agents": len(agents) if mood in ("working", "needs") else 0,
             "long": bool((s.get("ended") or {}).get("long")) if mood == "done" else False,
             "last": int(s.get("t", 0)) if mood == "idle" else None,  # the page hides chats idle for long
@@ -850,6 +850,11 @@ def view():
         })
         if s.get("agent") == "agy":
             chats[-1]["agent"] = "agy"
+        elif chats[-1]["agents"]:
+            # agy runs this Claude chat started; the page draws them as Antigravity's
+            n = sum(aid.startswith("agy-") for aid in agents)
+            if n:
+                chats[-1]["agy_agents"] = n
     # Only CHATS_SHOWN reach the page. Keep the ones that matter (needs you,
     # working, just done, then the most recent), so a busy chat is never
     # dropped for an old sleeping one; then colour order, so pets keep places.

@@ -75,41 +75,6 @@ test("petLaneSpot keeps each pet strictly between its neighbours with no crossin
   }
 });
 
-test("helperSlots places up to 4 baby helpers close to mother without overlapping mother, each other, or other pets", () => {
-  const motherX = 300, pw = 64, mw = 26, gap = 5;
-  const blocked = [{ x0: 100, x1: 164 }, { x0: 500, x1: 564 }];
-  const slots = s.helperSlots(motherX, pw, 4, mw, 4, 800, blocked, gap);
-  assert.strictEqual(slots.length, 4);
-  slots.forEach((sl, i) => {
-    assert.ok(sl.x >= 4 && sl.x + mw <= 800, "inside strip");
-    // never under mother
-    assert.ok(sl.x + mw <= motherX - gap + 1e-9 || sl.x >= motherX + pw + gap - 1e-9, "under mother: " + sl.x);
-    // close to mother (within two flanking tiers)
-    assert.ok(Math.abs((sl.x + mw / 2) - (motherX + pw / 2)) <= pw / 2 + 2 * (mw + gap) + 12, "too far from mother");
-    // never under other pets
-    blocked.forEach((b) => {
-      assert.ok(sl.x + mw <= b.x0 - gap + 1e-9 || sl.x >= b.x1 + gap - 1e-9, "under neighbour pet");
-    });
-    // never under sibling helpers (even across micro-wander range [lo, hi])
-    for (let j = i + 1; j < slots.length; j++) {
-      const o = slots[j];
-      assert.ok(sl.hi + mw <= o.lo + 1e-9 || o.hi + mw <= sl.lo + 1e-9, "sibling helpers could overlap");
-    }
-  });
-});
-
-test("helperSlots shifts all helpers to the free side when mother stands near a wall or neighbour", () => {
-  const motherX = 12, pw = 64, mw = 26, gap = 5;
-  const slots = s.helperSlots(motherX, pw, 3, mw, 4, 500, [], gap);
-  assert.strictEqual(slots.length, 3);
-  slots.forEach((sl, i) => {
-    assert.ok(sl.x >= motherX + pw + gap - 1e-9, "placed on clear right side");
-    for (let j = i + 1; j < slots.length; j++) {
-      assert.ok(sl.x + mw <= slots[j].x - gap + 1e-9 || slots[j].x + mw <= sl.x - gap + 1e-9, "disjoint");
-    }
-  });
-});
-
 test("petZones partitions the strip into strictly disjoint territories covering each pet and its helpers", () => {
   const specs = [
     { pw: 64, helpers: 0, mw: 26 },
@@ -143,50 +108,65 @@ test("parentPalette covers both body and wider or shifted name tag inside the st
   assert.deepStrictEqual(s.parentPalette(200, 64, 100, 8, 892, 10), { x0: 192, x1: 292 });
 });
 
-test("helperFollowSlots keeps helpers clear of parent body and tag with disjoint wander ranges", () => {
-  const motherX = 400, pw = 64, tagW = 116, mw = 26, gap = 6, radius = 22;
-  const pal = s.parentPalette(motherX, pw, tagW, 8, 892);
-  for (const count of [1, 2, 3, 4]) {
-    const slots = s.helperFollowSlots({
-      motherX, pw, tagW, count, mw, zoneLo: 8, zoneHi: 892, gap, radius, stripLo: 8, stripHi: 892,
-    });
-    assert.strictEqual(slots.length, count);
-    slots.forEach((sl, i) => {
-      assert.ok(sl.lo >= 8 - 1e-9 && sl.hi + mw <= 892 + 1e-9, "inside zone");
-      assert.ok(sl.lo <= sl.x && sl.x <= sl.hi, "base inside wander range");
-      // entire wander range stays strictly outside parent's body + tag palette
-      assert.ok(sl.hi + mw <= pal.x0 - gap + 1e-9 || sl.lo >= pal.x1 + gap - 1e-9,
-        "overlapped parent palette for count=" + count + " slot=" + i);
-      // real wander room when strip is wide, bounded by radius
-      assert.ok(sl.hi - sl.lo >= 6 && sl.hi - sl.lo <= radius + 1e-9, "bounded wander span");
-      if (i > 0) {
-        assert.ok(slots[i - 1].hi + mw <= sl.lo - gap + 1e-9, "disjoint sibling wander ranges");
-      }
+const apart = (xs, mw) => xs.slice().sort((a, b) => a - b).every((x, i, l) => !i || x - l[i - 1] >= mw - 1e-6);
+const clear = (x, mw, body) => x + mw <= body.x0 + 1e-6 || x >= body.x1 - 1e-6;
+
+test("helperSettle gives every helper its own place, however many there are", () => {
+  const room = { mw: 28, gap: 6, zoneLo: 8, zoneHi: 1100, body: { x0: 500, x1: 616 } };
+  for (const count of [1, 4, 5, 9, 16, 28]) {
+    const xs = s.helperSettle({ ...room, xs: Array(count).fill(null) });
+    assert.strictEqual(xs.length, count);
+    assert.ok(apart(xs, 28), count + " helpers stand on each other");
+    xs.forEach((x) => {
+      assert.ok(x >= 8 - 1e-6 && x + 28 <= 1100 + 1e-6, "outside the zone");
+      assert.ok(clear(x, 28, room.body), "under the pet");
     });
   }
 });
 
-test("helperFollowSlots moves helpers to the open flank when parent stands near an edge", () => {
-  const slots = s.helperFollowSlots({
-    motherX: 12, pw: 44, tagW: 84, count: 2, mw: 18,
-    zoneLo: 4, zoneHi: 370, gap: 4, radius: 15, stripLo: 8, stripHi: 367,
-  });
-  const pal = s.parentPalette(12, 44, 84, 8, 367);
-  assert.strictEqual(slots.length, 2);
-  slots.forEach((sl, i) => {
-    assert.ok(sl.lo >= pal.x1 + 4 - 1e-9, "clear of right edge of tag");
-    assert.ok(sl.hi + 18 <= 370 + 1e-9, "inside zone");
-    if (i > 0) assert.ok(slots[i - 1].hi + 18 <= sl.lo - 4 + 1e-9, "siblings disjoint");
-  });
+test("helperSettle moves only the helpers standing in a bad place", () => {
+  const room = { mw: 28, gap: 6, zoneLo: 8, zoneHi: 900, body: { x0: 400, x1: 464 } };
+  assert.deepStrictEqual(s.helperSettle({ ...room, xs: [20, 300, 800] }), [20, 300, 800]);
+  const xs = s.helperSettle({ ...room, xs: [20, 420, 800, 950] });
+  assert.strictEqual(xs[0], 20);
+  assert.strictEqual(xs[2], 800);
+  assert.ok(clear(xs[1], 28, room.body) && xs[3] + 28 <= 900);
+  assert.ok(apart(xs, 28));
 });
 
-test("pickWanderX steps visibly inside bounds and clamps when tight", () => {
-  for (const r of [0, 0.25, 0.5, 0.75, 1]) {
-    const x = s.pickWanderX(110, 100, 122, () => r);
-    assert.ok(x >= 100 && x <= 122);
-    assert.ok(Math.abs(x - 110) >= 3.9, "moved away from current position at r=" + r);
+test("helperSettle spreads a crowd that can't fit so each one still shows", () => {
+  const room = { mw: 14, gap: 1, zoneLo: 8, zoneHi: 120, body: { x0: 40, x1: 86 } };
+  const xs = s.helperSettle({ ...room, xs: Array(8).fill(null) });
+  assert.strictEqual(new Set(xs.map((x) => x.toFixed(2))).size, 8, "two in the same place");
+  xs.forEach((x) => assert.ok(x >= 8 && x + 14 <= 120 && clear(x, 14, room.body)));
+  assert.deepStrictEqual(s.helperSettle({ ...room, xs }), xs, "a second look moves nobody");
+});
+
+test("helperRoam walks to free places on both sides of the pet", () => {
+  const opts = { x: 100, others: [200, 700], mw: 28, gap: 6, zoneLo: 8, zoneHi: 900, body: { x0: 400, x1: 464 } };
+  let left = 0, right = 0;
+  for (let r = 0; r < 1; r += .02) {
+    const x = s.helperRoam({ ...opts, rand: () => r });
+    assert.ok(x >= 8 && x + 28 <= 900 && clear(x, 28, opts.body));
+    assert.ok(Math.abs(x - 100) >= 14 - 1e-6, "didn't move");
+    assert.ok(apart([x, 200, 700], 28), "walks onto a sibling");
+    if (x < 400) left++; else right++;
   }
-  assert.strictEqual(s.pickWanderX(50, 100, 101, () => 0.5), 100);
+  assert.ok(left > 5 && right > 5, "keeps to one side");
+  assert.strictEqual(s.helperRoam({ ...opts, zoneLo: 380, zoneHi: 480, others: [] }), null);
+});
+
+test("helperScale shrinks helpers only when they don't fit", () => {
+  assert.strictEqual(s.helperScale(1100, 300, 0, 28, 6, .6), 1);
+  assert.strictEqual(s.helperScale(1100, 300, 10, 28, 6, .6), 1);
+  const some = s.helperScale(1100, 300, 28, 28, 6, .6);
+  assert.ok(some < 1 && some > .6);
+  assert.strictEqual(s.helperScale(360, 200, 30, 22, 4, .6), .6);
+});
+
+test("petZones keeps room for more than four helpers", () => {
+  const z = s.petZones([{ pw: 64, helpers: 10, mw: 28 }, { pw: 64, helpers: 0, mw: 28 }], 8, 1100, 14, 6);
+  assert.ok(z[0].zoneHi - z[0].zoneLo >= 64 + 10 * (28 + 6));
 });
 
 test("petZones reserves tag overhang padding for pets with helpers and degrades cleanly when tight", () => {

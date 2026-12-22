@@ -76,7 +76,7 @@ above it in cool colours.
 
 - **Tap** a pet and it reacts immediately (wave, hearts, spin or giggle).
 - **Hold** a pet to pet it until it dozes off. **Drag** it to carry it about the strip.
-- **Helpers.** When an agent starts subagents, small helpers appear next to its pet (head-and-boots minis for Claude, floating minis for Antigravity) and leave when they finish.
+- **Helpers.** When an agent starts subagents, small helpers appear, one for each subagent (head-and-boots minis for Claude, floating minis for Antigravity). Each one walks around its pet's part of the strip by itself and leaves when it finishes. A big crowd gets smaller so all of them fit.
 - **Break knock.** After 50 minutes of work (you can change it in Settings), a pet walks up and knocks on the glass, then stretches when you tap.
 - **Weather and resets.** Randomized rain with splashes and a left-hand umbrella (keeping the right hand free for tools), harsh thunderstorms with lightning, snow with drifts on the ground, and starry nights with the moon. When a 5-hour usage window resets, confetti and sparks celebrate over that provider's pets only.
 - **Sound.** A short chime when an agent needs you, never at night.

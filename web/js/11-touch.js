@@ -28,7 +28,6 @@
         b.poke();
         b.el.classList.remove("walking", "faceL", "faceR");
         b.el.classList.add("held");
-        if (typeof stopMinis === "function") stopMinis(b);
         const m = new DOMMatrix(getComputedStyle(b.el).transform);
         touch.ox = touch.x - m.e;
         touch.oy = touch.y - m.f;

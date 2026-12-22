@@ -137,7 +137,7 @@
         this.el.classList.remove("walking", "faceL", "faceR");
         this.pos = { x: p.x, y: p.y };
         this.set(p.x, p.y, 1, 0);
-        syncMinisWithMother(this, reducedMotion() ? 0 : null);
+        settleMinis(this);
         return;
       }
       const ms = dist / pxPerSecond * 1000;
@@ -151,16 +151,16 @@
       }
       this.pos = { x: p.x, y: p.y };
       this.set(p.x, p.y, 1, ms, "linear");
-      syncMinisWithMother(this, ms);
+      settleMinis(this);   // only a helper standing where he is going steps aside
       await this.waitMove(ms, true);
       if (v !== this.v || this.v !== this.tv) {
-        // stopped halfway: freeze mother (if not held) and stop helpers cleanly
+        // stopped halfway: he stays where he is (if not held)
         if (!this.held) {
           const cur = petNow(this);
           this.set(cur.x, cur.y, 1, 0);
           this.pos = { x: cur.x, y: cur.y };
         }
-        stopMinis(this);
+        settleMinis(this);
       } else {
         this.set(p.x, p.y, 1, 0);
       }
@@ -296,10 +296,9 @@
         try { await this.tick(); } catch (e) { await pause(1000); }
       }
     }
-    // the helpers that follow him around, flanking him without overlapping
+    // his helpers, one for every subagent; each walks around his part of the strip by itself
     setMinis(n) {
       const box = this.minis;
-      n = Math.min(n, 4);
       this.wantMinis = n;
       if (!this.ready && n > 0) return 0;
       const live = () => Array.from(box.querySelectorAll(".mini:not(.bye)"));
@@ -310,7 +309,7 @@
         m.innerHTML = miniSvg(isAgy(this.c), colorFor(this.c, this.main));
         const i = live().length;
         m.baby = this;
-        m.pace = .85 + Math.random() * .3;   // brisk enough to stay close to mother
+        m.pace = .8 + Math.random() * .5;    // each walks at its own speed
         m.placed = false;
         m.entering = true;
         m.querySelector(".m").style.animationDelay = (i * .17) + "s";
@@ -329,7 +328,7 @@
       }
       if (added || removed) {
         rebalancePets();
-        if (live().length) syncMinisWithMother(this, null);
+        settleMinis(this);
       }
       return maxLeave;
     }
@@ -338,11 +337,11 @@
     }
     snapMinis() {
       if (!this.ready) return;
-      syncMinisWithMother(this, 0);
+      settleMinis(this, true);
     }
     keepMinis() {
       if (!this.ready) return;
-      syncMinisWithMother(this, null);
+      settleMinis(this);
     }
     // a closed chat's baby walks off the nearest side of the strip
     async remove() {
@@ -409,14 +408,18 @@
     });
     const specs = ordered.map((o) => {
       const pw = o.pet.offsetWidth || 44;
-      const liveMinis = o.minis.querySelectorAll(".mini:not(.bye)");
-      const helpers = Math.max(o.wantMinis || 0, liveMinis.length);
-      const mw = liveMinis.length ? (liveMinis[0].offsetWidth || Math.round(pw * 0.4)) : (pw >= 60 ? 26 : 18);
+      const helpers = Math.max(o.wantMinis || 0, o.minis.querySelectorAll(".mini:not(.bye)").length);
       const pad = o.extra();
-      return { pw, helpers, mw, padL: pad, padR: pad };
+      return { pw, helpers, padL: pad, padR: pad };
     });
     const petGap = (specs[0] && specs[0].pw >= 60) ? 14 : 8;
     const helperGap = (specs[0] && specs[0].pw >= 60) ? 6 : 4;
+    // a big crowd of helpers gets smaller, so all of them fit
+    const full = parseFloat(getComputedStyle(strip).getPropertyValue("--mini")) || 28;
+    const scale = StripMath.helperScale(g.W - 2 * g.m, specs.reduce((a, o) => a + o.pw + petGap, 0),
+      specs.reduce((a, o) => a + o.helpers, 0), full, helperGap, .6);
+    babiesEl.style.setProperty("--mini-scale", scale);
+    specs.forEach((o) => { o.mw = Math.ceil(full * scale); });
     const zones = StripMath.petZones(specs, g.m, g.W - g.m, petGap, helperGap);
     const map = new Map();
     ordered.forEach((o, i) => map.set(o, zones[i]));
@@ -432,6 +435,7 @@
         b.resettle = true;
         b.poke();
       }
+      settleMinis(b);   // his part of the strip may have changed
     });
   }
   function syncMiniClass(m) {
@@ -520,171 +524,92 @@
   function miniY(m, oy, ph, jitter) {
     return oy + ph * 13 / 15 - m.offsetHeight * 13 / 14 + jitter;
   }
-  // Flanking slots around mother's destination `b.pos.x` inside mother's zone,
-  // clear of mother's body and name tag.
-  function motherFlankSlots(b, list) {
-    const g = stripGeo();
-    const z = b.zone();
-    const pw = b.pet.offsetWidth || 44;
-    const mw = list[0].offsetWidth || (pw >= 60 ? 26 : 18);
-    const hg = z.helperGap || (mw >= 24 ? 6 : 4);
+  // The room `b`'s helpers have: his part of the strip, without himself (where
+  // he is heading) and, when they fit beside it, his name tag.
+  function miniRoom(b, list) {
+    const g = stripGeo(), z = b.zone();
+    const pw = b.pet.offsetWidth || 44, mw = list[0].offsetWidth || 26;
     const ox = b.pos.x + b.pet.offsetLeft;
     const cap = b.el.querySelector(".caption");
-    const tagW = cap ? cap.offsetWidth : 0;
-    let tagShift = 0;
-    if (!b.el.classList.contains("walking") && cap && cap.style.translate) {
-      const n = parseFloat(cap.style.translate);
-      if (Number.isFinite(n)) tagShift = n;
-    }
-    return StripMath.helperFollowSlots({
-      motherX: ox, pw, tagW, tagShift, count: list.length, mw,
-      zoneLo: Math.max(4, z.zoneLo), zoneHi: Math.min(g.W - 4, z.zoneHi),
-      gap: hg, radius: Math.round(mw * 0.85), stripLo: g.m, stripHi: g.W - g.m,
-    });
+    const gap = z.helperGap || 4;
+    const zoneLo = Math.max(4, z.zoneLo), zoneHi = Math.min(g.W - 4, z.zoneHi);
+    const tag = StripMath.parentPalette(ox, pw, cap ? cap.offsetWidth : 0, g.m, g.W - g.m, 0);
+    const fits = (r) => Math.max(0, Math.floor((r + gap) / (mw + gap)));
+    const wide = fits(tag.x0 - gap - zoneLo) + fits(zoneHi - tag.x1 - gap) >= list.length;
+    const body = wide ? tag : { x0: ox, x1: ox + pw };
+    // no room on either side: they stand in front of him, never hidden behind
+    b.minis.classList.toggle("front", Math.max(body.x0 - zoneLo, zoneHi - body.x1) - gap < mw);
+    return { mw, zoneLo, zoneHi, gap, body };
   }
-  // Move all live helpers of `b` to their flanking slots: new helpers enter from
-  // the nearest strip edge, walking mother moves them in lockstep, and idle
-  // adjustments run smoothly at helper pace.
-  function syncMinisWithMother(b, ms) {
-    const list = Array.from(b.minis.querySelectorAll(".mini:not(.bye)"));
+  // the height helpers stand at beside `b`
+  function miniGround(b, m) { return miniY(m, b.standY() + b.pet.offsetTop, b.pet.offsetHeight || 44, 0); }
+  function liveMinis(b) { return Array.from(b.minis.querySelectorAll(".mini:not(.bye)")); }
+  // the next walk of its own, after a rest
+  function restMini(m) {
+    clearTimeout(m.next);
+    if (!m.isConnected || m.classList.contains("bye")) return;
+    m.entering = false;
+    m.classList.remove("away");
+    m.next = setTimeout(() => wander(m), 1200 + Math.random() * 5000);
+  }
+  // Every helper of `b` that stands (or is heading) where it shouldn't moves to
+  // a free place; the others carry on with what they do. New ones run in from
+  // the nearest side of the strip. `snap` puts them there at once.
+  function settleMinis(b, snap) {
+    const list = liveMinis(b);
     if (!list.length || !b.ready) return;
-    const g = stripGeo();
-    const ph = b.pet.offsetHeight || 44;
-    const oy = b.standY() + b.pet.offsetTop;
-    const mw = list[0].offsetWidth || 26, mh = list[0].offsetHeight || 20;
-    const slots = motherFlankSlots(b, list);
+    const g = stripGeo(), room = miniRoom(b, list);
+    const xs = StripMath.helperSettle({ ...room, xs: list.map((m) => (m.placed ? m.x : null)) });
     list.forEach((m, i) => {
+      const at = miniIn(m, xs[i], miniGround(b, m));
+      const same = m.placed && Math.abs(at.x - m.x) < 1 && Math.abs(at.y - m.y) < 1;
+      if (same && !snap) return;
       clearTimeout(m.next);
-      m.slotIndex = i;
-      const slot = slots[i] || slots[0];
-      const at = miniIn(m, slot.x, miniY(m, oy, ph, 0));
-      m.to = { x0: at.x, x1: at.x + mw, y0: at.y, y1: at.y + mh };
-      const scheduleNext = () => {
-        if (!m.isConnected || m.classList.contains("bye")) return;
-        m.entering = false;
-        m.classList.remove("away");
-        m.next = setTimeout(() => wander(m), 2000 + i * 400 + Math.random() * 2500);
-      };
-      if (!m.placed) {
-        m.placed = true;
-        if (reducedMotion()) {
-          m.entering = false;
-          m.classList.remove("away");
-          moveMini(m, at.x, at.y, 0, scheduleNext);
-          return;
-        }
-        const startX = StripMath.edgeX(at.x, mw, g.W, 20);
+      const isNew = !m.placed;
+      m.placed = true;
+      m.x = at.x;
+      m.y = at.y;
+      if (snap || reducedMotion()) {
+        moveMini(m, at.x, at.y, 0, () => restMini(m));
+        return;
+      }
+      if (isNew) {
+        const startX = StripMath.edgeX(at.x, room.mw, g.W, 20);
         m.entering = true;
         m.classList.add("away");
-        m.classList.toggle("faceL", at.x < startX);
         m.style.transition = "none";
         m.style.transform = "translate(" + startX + "px," + at.y + "px)";
         m.getBoundingClientRect();
-        const runMs = Math.max(250, Math.abs(at.x - startX) / miniRunSpeed(m) * 1000);
-        moveMini(m, at.x, at.y, runMs, scheduleNext);
-        return;
-      }
-      if (ms === 0) {
-        m.entering = false;
-        m.classList.remove("away");
-        moveMini(m, at.x, at.y, 0, scheduleNext);
-        return;
       }
       const now = miniAt(m);
-      const dist = Math.hypot(at.x - now.x, at.y - now.y);
-      if (m.entering) {
-        const runMs = Math.max(ms || 0, Math.max(200, dist / miniRunSpeed(m) * 1000));
-        moveMini(m, at.x, at.y, runMs, scheduleNext);
-        return;
-      }
-      if (ms == null) {
-        if (dist < 1.5 && !m.moving) {
-          m.next = setTimeout(() => wander(m), 2000 + i * 400 + Math.random() * 2500);
-          return;
-        }
-        const runMs = Math.max(180, dist / miniRunSpeed(m) * 1000);
-        moveMini(m, at.x, at.y, runMs, scheduleNext);
-        return;
-      }
-      const minMs = dist / (speed() * 1.8) * 1000;
-      const followMs = dist < 1 ? 0 : Math.max(ms, minMs);
-      moveMini(m, at.x, at.y, followMs, scheduleNext);
+      const ms = Math.max(200, Math.hypot(at.x - now.x, at.y - now.y) / miniRunSpeed(m) * 1000);
+      moveMini(m, at.x, at.y, ms, () => restMini(m));
     });
   }
-  // Stop helpers immediately when mother stops halfway or is picked up.
-  function stopMinis(b) {
-    const list = Array.from(b.minis.querySelectorAll(".mini:not(.bye)"));
-    if (!list.length || !b.ready) return;
-    const ph = b.pet.offsetHeight || 44;
-    const oy = b.standY() + b.pet.offsetTop;
-    const mw = list[0].offsetWidth || 26, mh = list[0].offsetHeight || 20;
-    const slots = motherFlankSlots(b, list);
-    list.forEach((m, i) => {
-      clearTimeout(m.next);
-      m.slotIndex = i;
-      const slot = slots[i] || slots[0];
-      const at = miniIn(m, slot.x, miniY(m, oy, ph, 0));
-      m.to = { x0: at.x, x1: at.x + mw, y0: at.y, y1: at.y + mh };
-      const scheduleNext = () => {
-        if (!m.isConnected || m.classList.contains("bye")) return;
-        m.entering = false;
-        m.classList.remove("away");
-        m.next = setTimeout(() => wander(m), 2000 + i * 400 + Math.random() * 2500);
-      };
-      if (!m.placed || m.entering) {
-        const now = miniAt(m);
-        const dist = Math.hypot(at.x - now.x, at.y - now.y);
-        const runMs = Math.max(200, dist / miniRunSpeed(m) * 1000);
-        moveMini(m, at.x, at.y, runMs, scheduleNext);
-        return;
-      }
-      const now = stopMini(m);
-      const lo = Math.min(slot.lo, slot.hi), hi = Math.max(slot.lo, slot.hi);
-      if (now.x >= lo - 1 && now.x <= hi + 1 && Math.abs(now.y - at.y) < 2) {
-        m.to = { x0: now.x, x1: now.x + mw, y0: now.y, y1: now.y + mh };
-        scheduleNext();
-      } else {
-        const dest = miniIn(m, Math.max(lo, Math.min(hi, now.x)), at.y);
-        const dist = Math.hypot(dest.x - now.x, dest.y - now.y);
-        const runMs = Math.max(180, dist / miniRunSpeed(m) * 1000);
-        m.to = { x0: dest.x, x1: dest.x + mw, y0: dest.y, y1: dest.y + mh };
-        moveMini(m, dest.x, dest.y, runMs, scheduleNext);
-      }
-    });
-  }
-  // Free small-radius wander inside the helper's flanking range while mother rests.
+  // A helper's own walk: anywhere free in its pet's part of the strip, whatever
+  // the pet does. When the place is full, it trades places with another one.
   function wander(m) {
     clearTimeout(m.next);
-    if (!m.isConnected || m.classList.contains("bye") || m.entering) return;
     const b = m.baby;
+    if (!m.isConnected || m.classList.contains("bye") || m.moving || reducedMotion()) return;
     if (!b || b.gone || !b.ready) return;
-    if (b.held || b.el.classList.contains("walking")) {
-      m.next = setTimeout(() => wander(m), 800);
-      return;
-    }
-    const list = Array.from(b.minis.querySelectorAll(".mini:not(.bye)"));
-    const idx = list.indexOf(m);
-    if (idx < 0) return;
-    const slots = motherFlankSlots(b, list);
-    const slot = slots[idx] || slots[0];
-    const ph = b.pet.offsetHeight || 44;
-    const oy = b.standY() + b.pet.offsetTop;
-    const mw = m.offsetWidth || 26, mh = m.offsetHeight || 20;
-    const now = miniAt(m);
-    const rawX = StripMath.pickWanderX(now.x, slot.lo, slot.hi);
-    const rawY = miniY(m, oy, ph, 0);
-    const { x, y } = miniIn(m, rawX, rawY);
-    const dist = Math.hypot(x - now.x, y - now.y);
-    if (dist < 1.5) {
-      m.next = setTimeout(() => wander(m), 2600 + Math.random() * 3500);
-      return;
-    }
-    const walkMs = Math.max(220, Math.min(1400, dist / (speed() * 0.6 * (m.pace || 1)) * 1000));
-    m.to = { x0: x, x1: x + mw, y0: y, y1: y + mh };
-    moveMini(m, x, y, walkMs, () => {
-      if (!m.isConnected || m.classList.contains("bye")) return;
-      m.next = setTimeout(() => wander(m), 2400 + Math.random() * 3800);
-    });
+    const list = liveMinis(b), room = miniRoom(b, list);
+    const others = list.filter((o) => o !== m && o.placed);
+    const walk = (o, x) => {
+      const at = miniIn(o, x, miniGround(b, o)), now = miniAt(o);
+      clearTimeout(o.next);
+      o.x = at.x;
+      o.y = at.y;
+      const ms = Math.max(220, Math.hypot(at.x - now.x, at.y - now.y) / (speed() * .6 * (o.pace || 1)) * 1000);
+      moveMini(o, at.x, at.y, ms, () => restMini(o));
+    };
+    const x = StripMath.helperRoam({ ...room, x: m.x, others: others.map((o) => o.x) });
+    if (x != null) { walk(m, x); return; }
+    const free = others.filter((o) => !o.moving && !o.entering);
+    if (!free.length) { restMini(m); return; }
+    const o = free[Math.floor(Math.random() * free.length)], mine = m.x;
+    walk(m, o.x);
+    walk(o, mine);
   }
   // a finished helper runs off the nearest side of the strip, then is removed
   function miniLeaves(m) {

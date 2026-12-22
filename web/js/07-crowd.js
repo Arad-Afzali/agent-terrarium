@@ -55,7 +55,7 @@
       if (b.pet.className !== cls) b.pet.className = cls;
       b.el.querySelector(".bubble").textContent = mood === "done" ? "✓" : mood === "failed" ? "?" : "!";
       b.el.querySelector(".caption").textContent = tagFor(b, chat);
-      b.setMinis(settings.helpers === "on" && chat && chat.mood === "working" ? chat.agents || 0 : 0);
+      b.setMinis(settings.helpers === "on" && chat && (chat.mood === "working" || chat.mood === "needs") ? chat.agents || 0 : 0);
       b.syncMiniLooks();
     });
   }

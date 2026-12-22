@@ -106,7 +106,8 @@
 
   /* Little helpers for subagents (Claude: head+boots only; Antigravity: floating mini head) */
   .minis { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; transition: opacity .6s; }
-  .mini { position: absolute; left: 0; top: 0; width: var(--mini, 28px); transition: opacity .6s; }
+  .minis.front { z-index: 3; }
+  .mini { position: absolute; left: 0; top: 0; width: calc(var(--mini, 28px) * var(--mini-scale, 1)); transition: opacity .6s; }
   .mini.faceL svg { transform: scaleX(-1); }
   .mini svg { width: 100%; display: block; overflow: visible; shape-rendering: geometricPrecision; }
   .mini.claude .m { transform-box: fill-box; transform-origin: 50% 100%; animation: helperhop 1.9s ease-in-out infinite; }

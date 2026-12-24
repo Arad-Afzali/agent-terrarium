@@ -164,7 +164,7 @@ some to the Mac (every screen shows the same thing).
 | Character | default Pip-C and Lumi-A pair, or your own character from a file |
 | Pets | hats and accessories, weather in the pets' world, what they hold, helpers, birthday |
 | Sound | on or quiet, and a test |
-| Mac gauges | CPU, GPU, memory, heat, swap, fans |
+| Mac gauges | CPU, GPU, memory, heat (the chip: warm from 60 °C, hot from 80, very hot from 95), swap, fans |
 | Extras | your own sayings, the world clock's place, the countdown, the focus minutes |
 | Screen | OLED care, night hours |
 | About | where the data comes from, and the Mac's last word |

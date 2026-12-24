@@ -1,8 +1,7 @@
 """The Mac's CPU, GPU, heat and fans.
 All of them come from macOS without admin rights: CPU time from the kernel's
-counters, GPU use from the graphics driver (ioreg), the heat level that macOS
-itself uses to slow things down (0 normal, 1 warm, 2 hot, 3+ very hot), and the
-fan speeds from the Mac's own controller (AppleSMC), which is only read."""
+counters, GPU use from the graphics driver (ioreg), and the chip's temperature
+and the fan speeds from the Mac's own controller (AppleSMC), which is only read."""
 
 import ctypes
 import re
@@ -17,6 +16,10 @@ START_AFTER = EVERY    # the first read is one interval after start, so the CPU 
 # 1000 pages of 16 KB is about 1 MB a second. A big swap that sits still costs
 # nothing; only this traffic slows the Mac down.
 SWAPPING = 1000
+
+# The chip's temperature, in degrees, from which it counts as warm, hot and very hot.
+# It gets this much cooler before the word goes back, so it does not flicker.
+WARM, BACK = (60, 80, 95), 3
 
 _s = {}   # what the last read left behind: the libraries, CPU ticks, swap moves
 
@@ -91,28 +94,28 @@ def smc_open(libc):
     return None if failed else (io, conn)
 
 
+def smc_call(smc, ask):
+    io, conn = smc
+    out = ctypes.create_string_buffer(80)
+    size = ctypes.c_size_t(80)
+    failed = io.IOConnectCallStructMethod(conn, 2, bytes(ask), ctypes.c_size_t(80), out, ctypes.byref(size))
+    return None if failed or out.raw[40] else out.raw
+
+
 def smc_read(smc, key):
     """(type, bytes) of one value, such as F0Ac, or None if this Mac lacks it.
     The driver takes and gives an 80-byte struct: the key at 0, the value's
     size at 28 and type at 32, the result at 40, the command at 42 and the
     value at 48. Command 9 asks for size and type, 5 reads; nothing is written."""
-    io, conn = smc
-
-    def call(ask):
-        out = ctypes.create_string_buffer(80)
-        size = ctypes.c_size_t(80)
-        failed = io.IOConnectCallStructMethod(conn, 2, bytes(ask), ctypes.c_size_t(80), out, ctypes.byref(size))
-        return None if failed or out.raw[40] else out.raw
-
     ask = bytearray(80)
     ask[0:4] = key.encode()[::-1]
     ask[42] = 9
-    info = call(ask)
+    info = smc_call(smc, ask)
     if not info:
         return None
     ask[28:32] = info[28:32]
     ask[42] = 5
-    got = call(ask)
+    got = smc_call(smc, ask)
     size = min(32, struct.unpack_from("<I", info, 28)[0])
     return (info[32:36][::-1], got[48:48 + size]) if got else None
 
@@ -130,6 +133,43 @@ def smc_number(value):
     if kind == b"ui8 " and raw:
         return raw[0]
     return None
+
+
+def chip_sensors(smc):
+    """The names of the sensors in the chip's processor (Tp, Te) and graphics
+    (Tg) parts. They differ from chip to chip, so the controller is asked for
+    all its names, once; command 8 gives the name with that number."""
+    count = smc_read(smc, "#KEY") if smc else None
+    names = []
+    for i in range(struct.unpack(">I", count[1])[0] if count and len(count[1]) == 4 else 0):
+        ask = bytearray(80)
+        ask[42] = 8
+        struct.pack_into("<I", ask, 44, i)
+        got = smc_call(smc, ask)
+        name = got[3::-1].decode("latin-1") if got else ""
+        if name[:2] in ("Tp", "Te", "Tg"):
+            names.append(name)
+    return names
+
+
+def chip_temperature(smc, names):
+    """The average over the processor or over the graphics part, whichever is
+    hotter, in degrees; None on a Mac without these sensors."""
+    parts = {}
+    for name in names:
+        degrees = smc_number(smc_read(smc, name))
+        if degrees is not None and 10 < degrees < 130:   # a sleeping part gives 0
+            parts.setdefault(name[:2], []).append(degrees)
+    return max((sum(v) / len(v) for v in parts.values()), default=None)
+
+
+def heat_level(degrees, macos, last=0):
+    """0 cool, 1 warm, 2 hot, 3 very hot. macOS has a level of its own, but it
+    stays 0 until the Mac must slow down, so it can only raise this one."""
+    level = 0
+    if degrees is not None:
+        level = sum(degrees >= (t - BACK if i < last else t) for i, t in enumerate(WARM))
+    return max(level, min(macos, 3))
 
 
 def fans(smc):
@@ -155,9 +195,11 @@ def start():
     libc.notify_register_check(b"com.apple.system.thermalpressurelevel", ctypes.byref(token))
     try:
         smc = smc_open(libc)
+        sensors = chip_sensors(smc)
     except (OSError, AttributeError):
-        smc = None   # the other gauges work without the fans
-    _s.update(libc=libc, host=host, token=token, last=cpu_ticks(libc, host), moves=swap_moves(), smc=smc)
+        smc, sensors = None, []   # the other gauges work without the controller
+    _s.update(libc=libc, host=host, token=token, last=cpu_ticks(libc, host), moves=swap_moves(), smc=smc,
+              sensors=sensors, degrees=[], heat=0)
 
 
 def read(config):
@@ -169,6 +211,11 @@ def read(config):
     _s["last"] = ticks
     heat = ctypes.c_uint64()
     libc.notify_get_state(token, ctypes.byref(heat))
+    # the average of the last minute: the chip jumps up and down by the second
+    now = chip_temperature(_s["smc"], _s["sensors"])
+    _s["degrees"] = (_s["degrees"] + [now])[-4:] if now is not None else []
+    degrees = sum(_s["degrees"]) / len(_s["degrees"]) if _s["degrees"] else None
+    _s["heat"] = heat_level(degrees, int(heat.value), _s["heat"])
     gpu = gpu_percent()
     mem, squeeze = memory(libc)
     now_moves = swap_moves()
@@ -178,5 +225,5 @@ def read(config):
     # rounded to 5%, so the page only updates when something really moves
     return {"cpu": round(100 * busy / total / 5) * 5 if total else 0,
             "gpu": None if gpu is None else round(gpu / 5) * 5,
-            "heat": min(int(heat.value), 3), "mem": mem, "squeeze": squeeze,
+            "heat": _s["heat"], "mem": mem, "squeeze": squeeze,
             "swap": swap_used(libc), "swapping": swapping, "fans": fans(_s["smc"]), "t": time.time()}
